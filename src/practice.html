@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#151220">
+<title>押拍｜華語即興饒舌練習</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23151220'/%3E%3Cpath d='M8 16v8m6-14v20m6-16v12m6-19v26m6-17v8' stroke='%23ccfb78' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>/*CSS*/</style>
+</head>
+<body>
+<svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-wave" viewBox="0 0 32 32"><path d="M2 13v6M9 6v20M16 11v10M23 3v26M30 12v8" stroke-width="3.6"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6Q7 2 2 4v15q6-2 10 1 5-3 10-1V4q-5-2-10 2v14"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9a2.8 2.8 0 0 1 5.5.8c0 2.1-2.8 2.2-2.8 4M12 17h.01"/></symbol>
+  <symbol id="i-on" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8.5q3 3.5 0 7m3-10q5 6.5 0 13"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m-5 0 5-5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11" stroke-width="2.5"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q3 0 5-3m4-6q2-3 4-3h3m-3-3 3 3-3 3"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4.8q0-2 1.9-1l12 7q2 1.2 0 2.4l-12 7Q6 21.3 6 19z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7.7 5v14m8.6-14v14" stroke-width="4.8" stroke-linecap="butt"/></symbol>
+</svg>
+<div class="app" id="app">
+<header>
+  <h1><svg><use href="#i-wave"/></svg>押拍</h1>
+  <nav class="switch" id="modes" aria-label="押韻方式">
+    <button data-mode="single" aria-pressed="true">單押</button><button data-mode="double" aria-pressed="false">雙押</button>
+  </nav>
+  <div class="right">
+    <button id="lookup" aria-label="查押韻" title="查押韻"><svg><use href="#i-book"/></svg><span>查押韻</span></button>
+    <button id="help" class="icon" aria-label="玩法說明" title="玩法說明"><svg><use href="#i-help"/></svg></button>
+  </div>
+</header>
+<main>
+  <section class="stage" aria-label="當句提示">
+    <div class="caption"><span id="round">第 1 輪</span><i></i><span id="bar">第 1 小節</span><i></i><b id="rhyme"></b></div>
+    <div class="spotlight">
+      <div class="spectrum" id="waveLeft" aria-hidden="true"></div>
+      <div id="word" aria-live="polite" aria-atomic="true"></div>
+      <div class="spectrum" id="waveRight" aria-hidden="true"></div>
+    </div>
+    <div class="queue">下一句 <svg><use href="#i-next"/></svg><strong id="nextWord"></strong>
+      <button class="icon" id="shuffle" title="換一組詞" aria-label="換一組詞"><svg><use href="#i-shuffle"/></svg></button>
+    </div>
+  </section>
+  <section class="score" aria-label="四句四拍預覽">
+    <div class="measure head" aria-hidden="true"><span>4/4</span><span>1</span><span>2</span><span>3</span><span>4</span></div>
+    <div id="lines"></div>
+  </section>
+  <div class="status" id="notice" role="status">跟著拍點接詞，把亮色的字放在第 4 拍。</div>
+  <section class="controls" aria-label="練習設定">
+    <div class="settings">
+      <div class="period"><span>換詞間隔</span><div class="switch" id="period" aria-label="換詞間隔"><button data-bars="1" aria-pressed="true">1 小節</button><button data-bars="2" aria-pressed="false">2 小節</button><button data-bars="4" aria-pressed="false">4 小節</button></div></div>
+      <div class="sounds">
+        <button id="choose" aria-haspopup="dialog"><svg class="note"><use href="#i-wave"/></svg><strong id="trackTitle">月光</strong><span>換曲</span><svg><use href="#i-down"/></svg></button>
+        <button class="icon" id="mute" aria-label="靜音"><svg><use href="#i-on"/></svg></button>
+      </div>
+    </div>
+    <div class="transport">
+      <div class="speed" aria-label="練習速度">
+        <button id="minus" aria-label="降低速度">−</button>
+        <label><input id="bpm" type="number" min="75" max="110" inputmode="numeric" value="90" aria-label="每分鐘拍數"> BPM</label>
+        <button id="plus" aria-label="提高速度">＋</button>
+      </div>
+      <button id="play"><svg><use href="#i-play"/></svg><span>開始練習</span></button>
+    </div>
+  </section>
+  <div class="tips"><span><kbd>Space</kbd> 播放／暫停</span><span><kbd>←</kbd> <kbd>→</kbd> 調整速度</span></div>
+</main>
+</div>
+<dialog id="songs" aria-labelledby="songHeading">
+  <div class="dhead"><h2 id="songHeading">選擇 Beat</h2><button class="icon close" aria-label="關閉選曲"><svg><use href="#i-close"/></svg></button></div>
+  <p>換曲保留速度與詞序，從下一小節第 1 拍切換。</p>
+  <div id="tracks"></div>
+  <label class="volume">音量 <input type="range" min="0" max="100" value="65" id="level"><output for="level" id="levelOut">65%</output></label>
+  <details><summary>曲目與改編來源</summary><div id="credits"></div></details>
+</dialog>
+<dialog id="guide" aria-labelledby="guideHeading">
+  <div class="dhead"><h2 id="guideHeading">跟著拍子，接出四句</h2><button class="icon close" aria-label="關閉玩法"><svg><use href="#i-close"/></svg></button></div>
+  <p>第一拍看到詞，前三拍想句子，在最後一小節的第 4 拍說出亮色的韻腳。練習會一直循環，隨時可以暫停。</p>
+  <div class="eg a"><b>單押</b> 夜<em>唱</em>　→　不散<em>場</em></div>
+  <div class="eg b"><b>雙押</b> <em>開麥</em>　→　不用<em>彩排</em></div>
+  <p>每輪前兩句押 A 韻，後兩句換成 B 韻。切換單雙押從下一輪生效。需要更多時間想詞，可以改成每 2 或 4 小節換詞。</p>
+  <p>速度可調 75～110 BPM。按速度數字直接輸入，或按住加減鍵調整。伴奏的音高會跟著速度改變。</p>
+  <details><summary>詞庫與來源</summary><p id="source"></p><a href="https://coct.naer.edu.tw/page.jsp?ID=41" target="_blank" rel="noopener">國家教育研究院《TBCL 華語文詞表 2026 修訂版》</a><p>部分詞與注音採 CC BY，經選詞、拆音與分韻。另有自選詞及補音。</p></details>
+  <button class="primary close">知道了</button>
+</dialog>
+<dialog id="find" aria-labelledby="findHeading">
+  <div class="dhead"><h2 id="findHeading">查押韻</h2><button class="icon close" aria-label="關閉查詢"><svg><use href="#i-close"/></svg></button></div>
+  <form id="queryForm"><input type="search" id="phrase" aria-label="要押韻的字詞" placeholder="試試夢想、開麥或愛" maxlength="24" autocomplete="off"><button class="primary">查詢</button></form>
+  <nav class="switch" id="searchModes" aria-label="查詢方式"><button data-mode="single">單押</button><button data-mode="double">雙押</button></nav>
+  <p id="found" role="status"></p>
+  <div id="variants"></div><div id="hits"></div>
+  <button id="more">換一批</button>
+</dialog>
+<noscript>請在允許 JavaScript 的瀏覽器中開啟練習頁。</noscript>
+<script>
+'use strict';
+/*DATA*/
+/*CORE*/
+/*LOOKUP*/
+/*SESSION*/
+/*AUDIO*/
+/*UI*/
+</script>
+</body>
+</html>

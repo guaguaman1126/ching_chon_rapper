@@ -1,0 +1,94 @@
+// PCM clips use a fixed one-channel, 16-bit WAV header produced by tools/render.mjs.
+export function unpackClip(base64,track){
+  const raw=atob(base64)
+  const bytes=new Uint8Array(raw.length)
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
+  const view=new DataView(bytes.buffer)
+  const rate=view.getUint32(24,true)
+  const size=(bytes.length-44)/2
+  if(!raw.startsWith('RIFF')||raw.slice(8,12)!=='WAVE'||view.getUint16(22,true)!==1||
+    view.getUint16(34,true)!==16||size!==Math.round(rate*240*track.bars/track.bpm))throw Error('音檔格式錯誤')
+  const samples=new Float32Array(size)
+  for(let i=0;i<size;i++)samples[i]=view.getInt16(44+2*i,true)/32768
+  return {rate,samples}
+}
+
+export class LoopPlayer {
+  constructor(tracks,sources){
+    this.tracks=tracks
+    this.sources=sources
+    this.cache=new Map()
+    this.voices=[]
+    this.volume=.65
+    this.muted=false
+  }
+  async enable(){
+    if(!this.ctx){
+      const Context=window.AudioContext||window.webkitAudioContext
+      this.ctx=new Context({latencyHint:'interactive'})
+      this.master=this.ctx.createGain()
+      this.master.connect(this.ctx.destination)
+      this.master.gain.value=this.muted?0:this.volume
+    }
+    if(this.ctx.state!=='running')await this.ctx.resume()
+    if(this.ctx.state!=='running')throw Error('音訊未啟用')
+  }
+  get time(){return this.ctx.currentTime}
+  level(volume,muted){
+    this.volume=volume
+    this.muted=muted
+    if(this.ctx)this.master.gain.setTargetAtTime(muted?0:volume,this.time,.01)
+  }
+  load(i){
+    if(this.cache.has(i))return this.cache.get(i)
+    const {rate,samples}=unpackClip(this.sources[i],this.tracks[i])
+    const buffer=this.ctx.createBuffer(1,samples.length,rate)
+    buffer.copyToChannel(samples,0)
+    this.cache.set(i,buffer)
+    return buffer
+  }
+  start({track,at,bpm,offset},fadeIn=false){
+    const {ctx}=this,buffer=this.load(track),meta=this.tracks[track]
+    const src=ctx.createBufferSource(),fader=ctx.createGain()
+    src.buffer=buffer
+    src.loop=true
+    src.loopEnd=buffer.duration
+    src.playbackRate.value=bpm/meta.bpm
+    src.connect(fader).connect(this.master)
+    if(fadeIn){
+      fader.gain.setValueAtTime(0,at)
+      fader.gain.linearRampToValueAtTime(1,at+.004)
+    }
+    src.onended=()=>{src.disconnect();fader.disconnect()}
+    src.start(at,(offset*60/meta.bpm)%buffer.duration)
+    this.voices.push({src,gain:fader.gain,at})
+  }
+  halt(){
+    const t=this.time
+    for(const {src,gain,at} of this.voices){
+      gain.cancelScheduledValues(t)
+      gain.setValueAtTime(at>t?0:gain.value,t)
+      gain.linearRampToValueAtTime(0,t+.006)
+      src.stop(t+.007)
+    }
+    this.voices=[]
+  }
+  // Only replace future automation, keeping the current playhead intact.
+  plan(changes,now){
+    for(const future of changes)this.load(future.track)
+    const active=this.voices.filter(v=>v.at<=now).at(-1)??this.voices[0]
+    for(const v of this.voices)if(v!==active)v.src.stop()
+    this.voices=[active]
+    active.gain.cancelScheduledValues(Math.max(now,active.at+.0041))
+    active.gain.setValueAtTime(1,Math.max(now,active.at+.0041))
+    for(const change of changes){
+      const old=this.voices.at(-1)
+      old.gain.setValueAtTime(1,Math.max(now,change.at-.004))
+      old.gain.linearRampToValueAtTime(0,change.at)
+      this.start(change)
+    }
+  }
+  retire(now){
+    while(this.voices.length>1&&this.voices[1].at<=now)this.voices.shift().src.stop()
+  }
+}

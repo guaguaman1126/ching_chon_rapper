@@ -1,0 +1,43 @@
+{
+  "version": "tw-practice-1",
+  "total": 1400,
+  "lengths": {
+    "2": 1140,
+    "3": 184,
+    "4": 76
+  },
+  "sources": {
+    "自選": 693,
+    "TBCL": 707
+  },
+  "status": {
+    "試用": 1400
+  },
+  "tags": {
+    "饒舌": 181,
+    "校園": 149,
+    "社群": 113,
+    "生活": 224,
+    "口語": 227,
+    "飲食": 108,
+    "街景": 164,
+    "情感": 238
+  },
+  "single": {
+    "groups": 18,
+    "playable": 1400,
+    "pairs": 63431,
+    "exactPairs": 34895,
+    "onlyOnePartner": 0,
+    "missing": []
+  },
+  "double": {
+    "groups": 274,
+    "playable": 1400,
+    "pairs": 3943,
+    "exactPairs": 1244,
+    "onlyOnePartner": 2,
+    "missing": []
+  },
+  "priority": 165
+}
