@@ -2,91 +2,117 @@
 <html lang="zh-Hant-TW">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>押拍｜華語押韻詞庫</title>
+<title>好韻旺旺來｜華語押韻詞庫</title>
 <style>
-*{box-sizing:border-box}
-:root{--ink:#1d182c;--paper:#f6f5fb;--lime:#cbfa76;--lilac:#c4adff;--sub:#665f79;--line:#e4e0ed;--purple:#5635ae}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 "Microsoft JhengHei","PingFang TC",system-ui,sans-serif}
-button,input,select{font:inherit;color:inherit;min-height:42px;border:0;background:none}
-button,select{cursor:pointer}
-button:disabled{opacity:.42;cursor:default}
-button:focus-visible, input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #9473ff;outline-offset:3px}
-button:hover:not(:disabled){filter:brightness(.94)}
-main,header,footer{max-width:1160px;margin:auto;padding:0 24px}
-header,.row,.logo,.tools,.seg,.entry,.pair,.badges{display:flex;align-items:center;gap:10px}
-header,.row{justify-content:space-between}
-header{height:82px;border-bottom:1px solid var(--line)}
-.logo{font-size:22px;font-weight:900}
-.logo svg{width:39px;height:39px}
-.logo span{font-weight:500;font-size:15px;padding-left:15px;margin-left:6px;border-left:1px solid #ccc5d9}
-.badge,small,.hint,.meta,footer{color:var(--sub);font-size:14px}
-h1,h2,p{margin:0}
-h1{font-size:clamp(25px,3vw,36px);letter-spacing:-.5px}
-h2{font-size:20px}
-.intro{padding:26px 0 22px;align-items:end}
-.badges{gap:28px}
-.badges strong{display:block;font:700 23px/1.15 system-ui;color:var(--ink);font-variant-numeric:tabular-nums}
-.panels{display:grid;grid-template-columns:1.12fr 1fr;gap:18px}
-.card{background:white;border:1px solid var(--line);border-radius:23px;padding:24px;min-width:0}
-.dark{background:#1b162a;color:#fff;border-color:transparent;display:flex;flex-direction:column}
-.dark .hint,.dark small{color:#c2bad5}
-.seg{background:#f0edf7;border-radius:12px;padding:4px;gap:1px}
-.seg button{font-size:15px;min-height:34px;padding:3px 16px;border-radius:9px;color:var(--sub);font-weight:700}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--lime)}
-.search{display:flex;background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:5px 6px 5px 14px;align-items:center;gap:8px}
-.search input{min-width:0;flex:1;width:100%;font-size:16px}
-#message:not(:empty){margin-top:12px;background:#f2eefb;padding:8px 12px;border-radius:10px;color:#4a3479;overflow-wrap:anywhere}
-#readings{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-#readings [aria-pressed=true]{background:#361f67;color:white}
-#current{overflow-wrap:anywhere}
-.play-link{display:inline-flex;align-items:center;text-decoration:none;background:var(--ink);color:var(--lime);padding:8px 14px;border-radius:12px;font-weight:700;font-size:14px}
-.btn{border-radius:10px;font-weight:700;padding:6px 15px;background:var(--ink);color:white;font-size:14px}
-.btn.light{background:var(--lime);color:var(--ink)}
-#current{margin:12px 0 0;font-weight:850;font-size:clamp(36px,5vw,50px);line-height:1.4;letter-spacing:2px}
-mark{background:transparent;color:var(--purple);padding:0}
-.key{font-weight:700;color:var(--purple);background:#f0ebff;padding:3px 10px;border-radius:8px;font-size:14px}
-#pron{min-height:26px;margin-bottom:16px}
-#matches{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0 15px}
-.chip{border-radius:12px;background:#f3f1fa;min-height:38px;padding:5px 12px;font-weight:650;font-size:16px}
-.link{color:var(--purple);font-size:14px;font-weight:700;min-height:30px}
-#differences{border-top:1px solid var(--line);padding-top:12px}
-#differences b{color:var(--ink)}
-#differences p{margin-top:4px;color:#54496c;overflow-wrap:anywhere}
-#board{margin:12px 0 9px}
-.pair{border-radius:14px;padding:11px 14px;background:#2e2841;margin:7px 0;gap:14px}
-.pair span{background:var(--lime);border-radius:9px;text-align:center;color:var(--ink);font:bold 13px/30px system-ui;width:33px;flex-shrink:0}
-.pair button{font-size:23px;font-weight:700;letter-spacing:1px;padding:0;text-align:left}
-.pair b{margin-left:auto;color:#c4bbd7;font-size:15px;font-weight:500}
-.pair mark{color:var(--lime)}
-.pair:nth-child(n+3) span{background:var(--lilac)}
-.pair:nth-child(n+3) mark{color:var(--lilac)}
-.review{margin-top:auto;padding-top:13px;border-top:1px solid #403852}
-.review .row{flex-wrap:wrap;gap:6px}
-.outline{padding:4px 10px;border:1px solid #625971;border-radius:9px;font-size:14px;min-height:36px}
-.outline[aria-pressed=true]{background:#fff;color:#321f64}
-#download{background:transparent;color:var(--lime);font-size:14px;padding:0}
-.browser{margin-top:18px}
-.tools{flex-wrap:wrap;margin-top:16px;gap:8px}
-.tools>*{background:#f5f3fa;padding:7px 12px;border-radius:10px;font-size:15px;min-width:0}
-.tools input{flex:1;min-width:170px}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}
-.entry{padding:12px;background:#faf9fd;border:1px solid #edeaf5;border-radius:12px;text-align:left;justify-content:space-between;gap:2px}
-.entry:hover{border-color:var(--lilac)}
-.entry strong{font-size:17px}
-.entry small{display:block;font-size:12px}
-.entry b{font-size:13px;white-space:nowrap;color:var(--purple)}
-footer{padding-top:18px;padding-bottom:28px}
-footer a{color:var(--purple)}
-@media(max-width:920px){.panels{grid-template-columns:1fr}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.intro{align-items:start;flex-direction:column}.badges{margin:8px 0 0}.card{padding:20px}}
-@media(max-width:560px){main,header,footer{padding-left:13px;padding-right:13px}header{height:65px}.logo{font-size:19px;gap:5px}.logo span{font-size:14px;padding-left:9px}.badge{font-size:12px}.card{padding:15px;border-radius:17px}.badges{width:100%;gap:8px;justify-content:space-between}.badges strong{font-size:20px}.badges small{font-size:12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.entry{display:block;padding:9px}.pair{padding:8px;gap:9px}.pair button{font-size:20px}.pair b{font-size:13px}.pair span{width:27px}.seg button{padding:2px 11px}.btn{padding:6px 12px}.tools input{flex-basis:100%}h2{font-size:18px}.intro{padding:17px 0}.row{flex-wrap:wrap}.dark .row{gap:6px}}
+* { box-sizing: border-box }
+:root { --ink:#253d50; --sub:#687a83; --line:#c8d2d2; --blue:#2368a6; --pale:#dceeff }
+body { margin:0; background:#fcfbf8; color:var(--ink); font:16px/1.2 "Chiron GoRound TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif }
+button, input, select { font:inherit; color:inherit; padding:0; border:none; background:none; min-width:0 }
+button, select { cursor:pointer }
+button:disabled { opacity:.5; cursor:default }
+:focus-visible { outline:3px solid var(--blue); outline-offset:2px }
+button:hover:not(:disabled) { filter:brightness(.94) }
+[hidden] { display:none !important }
+main, header, footer { max-width:1120px; margin:auto; padding:0 24px }
+header, .row, .logo, .tools, .seg, .pair, .badges, .search { display:flex; align-items:center; gap:10px }
+header, .row, .badges { justify-content:space-between }
+header { height:98px; padding-block:18px 14px; position:relative }
+header::after { content:""; position:absolute; bottom:0; inset-inline:24px; border-bottom:1px solid var(--line) }
+.logo { font-size:21px; font-weight:700; gap:6px }
+.logo svg { width:38px; height:38px }
+.logo span { font-size:13px; font-weight:400; color:var(--sub) }
+.play-link { background:var(--blue); color:white; padding:12px; border-radius:10px; text-decoration:none; font-size:14px }
+small, .hint, .meta, footer { color:var(--sub); font-size:14px }
+h1, h2, p { margin:0 }
+h1 { font-size:28px; margin-bottom:6px }
+h2 { font-size:18px }
+.intro { padding:20px 0; align-items:end }
+.badges { gap:32px }
+.badges strong { display:block; font-size:20px; font-weight:700; font-variant-numeric:tabular-nums }
+.badges small { font-size:12px; display:block; margin-top:1px }
+.panels { display:grid; grid-template-columns:1.12fr 1fr; gap:14px }
+.card { background:white; border:1px solid var(--line); border-radius:17px; padding:20px; min-width:0 }
+.seg { background:#e9efed; border-radius:25px; padding:3px; gap:3px }
+.seg button { width:54px; height:33px; border-radius:20px; font-size:14px; font-weight:700; color:var(--sub) }
+.seg button[aria-pressed=true] { background:var(--blue); color:white }
+.search { background:#f5f0e3; border:1px solid var(--line); border-radius:13px; padding:5px 7px; margin-top:12px; gap:5px }
+.search input { flex:1; width:0; height:38px; font-size:16px }
+.search input::placeholder { color:var(--sub); font-size:13px }
+.btn { border-radius:10px; background:var(--blue); color:white; font-size:14px; font-weight:700; height:40px; min-width:70px }
+#message:not(:empty) { margin-top:12px; background:#e6f0f7; padding:10px; border-radius:10px; color:var(--blue); overflow-wrap:anywhere }
+#readings:not(:empty) { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px }
+#readings [aria-pressed=true] { background:var(--blue); color:white }
+#result { margin-top:12px }
+#current { font-weight:700; font-size:44px; overflow-wrap:anywhere }
+mark { background:transparent; color:var(--blue) }
+.key { color:var(--blue); background:var(--pale); padding:8px; border-radius:10px; font-size:14px; flex:none }
+#pron { margin:12px 0 }
+#matches { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 6px; margin:12px 0 }
+.chip { border-radius:10px; background:#e8f1f7; min-height:38px; font-size:14px; padding:2px 4px }
+.link { color:var(--blue); font-size:14px }
+#differences { border-top:1px solid var(--line); padding-top:12px; font-size:13px; overflow-wrap:anywhere }
+#differences p { margin-top:12px }
+#differences span { color:var(--ink) }
+.audition { border:2px solid #b7c5c7 }
+#shuffle { background:var(--pale); color:var(--ink); height:36px; padding:0 8px; font-size:13px; font-weight:400 }
+#board { display:grid; gap:12px; margin:12px 0 }
+.pair { background:#f2f5f4; padding:8px; border-radius:14px; height:52px }
+.pair span { background:var(--pale); width:30px; flex:none; text-align:center; font-size:12px; font-weight:700; line-height:30px; border-radius:9px }
+.pair button { font-size:21px; font-weight:700; text-align:left }
+.pair b { margin-left:auto; color:var(--sub); font-size:13px; font-weight:400 }
+.pair:nth-child(n+3) span { background:#ffe2df }
+.pair:nth-child(n+3) mark { color:#bc4948 }
+.review { margin-top:12px; padding-top:12px; border-top:1px solid var(--line) }
+.review .row { gap:4px; flex-wrap:wrap }
+.outline { background:#f2f5f4; border:1px solid #b2c4ca; border-radius:10px; min-width:30%; height:36px; font-size:13px }
+.outline[aria-pressed=true] { background:var(--blue); color:white }
+#download { color:var(--blue); font-size:12px; height:36px }
+.review small { display:block; font-size:12px; margin-top:12px }
+.browser { margin-top:14px }
+.tools { margin-top:12px; gap:6px }
+.tools > * { background:#eff4f2; padding:0 10px; border-radius:10px; font-size:14px; height:38px }
+.tools input { flex:1; height:42px; background:#f5f0e3 }
+.grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 8px; margin:12px 0 }
+.entry { display:grid; gap:3px; padding:9px; background:#f7faf8; border:1px solid #d6e1de; border-radius:12px; text-align:left }
+.entry:hover { border-color:var(--blue) }
+.entry strong { font-size:17px; display:block; font-weight:400 }
+.entry small { display:block; margin-top:3px; font-size:12px }
+.entry b { font-size:12px; color:var(--blue); font-weight:400 }
+.meta { font-size:13px }
+footer { font-size:12px; padding-block:14px 18px }
+footer a { color:var(--blue) }
+@media(max-width:920px) {
+  .panels { grid-template-columns:1fr }
+  .grid { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .intro { align-items:start; flex-direction:column; gap:14px; padding:14px 0 }
+  .badges { width:100%; gap:8px }
+  .card { padding:15px }
+}
+@media(max-width:560px) {
+  main, header, footer { padding-inline:13px }
+  header::after { inset-inline:13px }
+  .logo { font-size:19px }
+  .play-link { font-size:12px; padding:11px 8px }
+  .grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .tools { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); row-gap:12px }
+  .tools input { grid-column:1/-1; width:100% }
+  .tools select { font-size:12px; text-align:center; padding:0 4px }
+  .chip { font-size:min(14px,3.5vw); padding:0 }
+}
+@media(max-width:350px) {
+  .logo span { display:none }
+  .review .row { gap:2px }
+  #current { font-size:36px }
+  .pair button { font-size:18px }
+}
 </style>
-<header><div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#1b162a"/><path d="M8 17v6m6-12v18m6-15v12m6-17v22m6-15v8" stroke="#cbfa76" stroke-width="3" stroke-linecap="round"/></svg>押拍 <span>華語押韻詞庫</span></div><a class="play-link" href="index.html">跟拍練習 →</a></header>
+<header><div class="logo"><!--LOGO-->好韻旺旺來<span>華語押韻詞庫</span></div><a class="play-link" href="index.html">跟拍練習 →</a></header>
 <main>
-<div class="intro row"><div><h1>這句，怎麼接？</h1><p class="hint">查一個詞，看看華語近韻能多接哪些詞。</p></div><div class="badges" id="stats"></div></div>
+<div class="intro row"><div><h1>這句，怎麼接？</h1><p class="hint">查一個詞，看看哪些詞的完整韻母相同。</p></div><div class="badges" id="stats"></div></div>
 <div class="panels">
 <section class="card" id="lookup">
-<div class="row" style="margin-bottom:14px"><h2>查押韻</h2><div class="seg" aria-label="押韻模式"><button id="single">單押</button><button id="double">雙押</button></div></div>
-<form class="search" id="search"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="#79718c" stroke-width="2" fill="none"/><path d="m13 13 5 5" stroke="#79718c" stroke-width="2"/></svg><input id="query" list="suggestions" aria-label="搜尋已收錄的詞" placeholder="試試夢想、開麥、夜唱" autocomplete="off" maxlength="12"><datalist id="suggestions"></datalist><button class="btn">查詢</button></form>
+<div class="row"><h2>查押韻</h2><div class="seg" aria-label="押韻模式"><button id="single">單押</button><button id="double">雙押</button></div></div>
+<form class="search" id="search"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="6.5" stroke="#687a83" stroke-width="2" fill="none"/><path d="m13 13 5 5" stroke="#79718c" stroke-width="2"/></svg><input id="query" list="suggestions" aria-label="搜尋已收錄的詞" placeholder="試試夢想、開麥、夜唱" autocomplete="off" maxlength="12"><datalist id="suggestions"></datalist><button class="btn">查詢</button></form>
 <div id="message" class="hint" role="status"></div>
 <div id="readings"></div>
 <div id="result">
@@ -96,8 +122,8 @@ footer a{color:var(--purple)}
 <div id="differences" class="hint"></div>
 </div>
 </section>
-<section class="card dark">
-<div class="row"><h2>AABB 試讀</h2><button class="btn light" id="shuffle">換一輪 ↻</button></div>
+<section class="card audition">
+<div class="row"><h2>AABB 試讀</h2><button class="btn" id="shuffle">換一輪 ↻</button></div>
 <div id="board" aria-live="polite"></div>
 <p class="hint">每兩句押一組韻。點詞查看搭檔，依序唸過後可標記不順口的配對。</p>
 <div class="review"><div class="row"><button id="flag0" class="outline">標記 A 組</button><button id="flag1" class="outline">標記 B 組</button><button id="download">匯出標記</button></div><small>標記只保留在本頁，重整前請先匯出。</small></div>
@@ -109,7 +135,7 @@ footer a{color:var(--purple)}
 <div id="list" class="grid"></div><div class="row"><button id="prev" class="link">← 上一頁</button><span class="meta" id="page"></span><button id="next" class="link">下一頁 →</button></div>
 </section>
 </main>
-<footer>寬鬆分韻為本練習的配對規則。數量代表讀音相符的候選，尚待逐對試唸。部分注音取自<a href="https://coct.naer.edu.tw/page.jsp?ID=41" target="_blank" rel="noopener">國家教育研究院《TBCL 華語文詞表 2026 修訂版》</a>（CC BY），經篩選、切分與分韻。其餘為自選詞與補音。</footer>
+<footer>單押比末字，雙押依序比末兩字的完整韻母，聲調可不同。數量代表讀音相符的候選，尚待逐對試唸。部分注音取自<a href="https://coct.naer.edu.tw/page.jsp?ID=41" target="_blank" rel="noopener">國家教育研究院《TBCL 華語文詞表 2026 修訂版》</a>（CC BY），經篩選、切分與分韻。其餘為自選詞與補音。</footer>
 <script>
 'use strict';
 /*DATA*/
@@ -143,11 +169,7 @@ function showWord(){
     const btn=el('button',label);btn.className='chip';btn.setAttribute('aria-pressed',i===variant)
     btn.onclick=()=>{variant=i;batch=0;showWord()};$('readings').append(btn)
   })
-  const near=partners.filter(v=>raw(v)!==raw(w))
-  const rest=partners.filter(v=>raw(v)===raw(w))
-  const highlighted=w.text==='夢想'?['瘋狂','冰箱','登場','成長','聲響','明亮']:[]
-  const rank=x=>highlighted.includes(x.text)?highlighted.indexOf(x.text):100
-  const all=[...near,...rest].sort((x,y)=>rank(x)-rank(y))
+  const all=partners
   accented($('current'),w);$('pron').textContent=w.zhuyin.length?w.zhuyin.join('　')+'　·　'+w.tags.join('、'):'查詢讀音　'+raw(w)
   $('sound').textContent=w[res.mode].replace('+',' ＋ ');$('count').textContent=partners.length+' 個搭檔'
   $('more').disabled=all.length<=8
@@ -155,9 +177,11 @@ function showWord(){
   for(const v of all.slice(batch*8,batch*8+8)){
     const b=el('button',v.text);b.className='chip';b.title=v.zhuyin.join(' ');b.onclick=()=>selectWord(v);$('matches').append(b)
   }
-  const label=el('b','原韻母相同 '+rest.length+' 個　＋　近韻增加 '+near.length+' 個')
-  const sample=near[0]
-  $('differences').replaceChildren(label,el('p',sample?w.text+'（'+raw(w)+'）和'+sample.text+'（'+raw(sample)+'）歸到同一組。':'本詞沒有額外的近韻搭檔。'))
+  const exact=partners.filter(v=>raw(v)===raw(w)).length
+  $('differences').replaceChildren(
+    el('span','原韻母相同 '+exact+' 個　＋　近韻增加 '+(partners.length-exact)+' 個'),
+    el('p','配對韻母：'+raw(w))
+  )
 }
 $('more').onclick=()=>{batch=(batch+1)%Math.max(1,Math.ceil(lookup(focusWord.text,mode,variant).partners.length/8));showWord()}
 $('search').onsubmit=e=>{e.preventDefault();selectWord({text:$('query').value.trim()})}

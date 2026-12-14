@@ -3,89 +3,109 @@ const make=(tag,value,cls)=>{const n=document.createElement(tag);if(value!=null)
 function icon(n,name){n.querySelector('use').setAttribute('href','#i-'+name)}
 const cat=catalog(data)
 const player=new LoopPlayer(tracks,clips)
-const deck=createSampler(cat,Math.random,firstRound)
-const session=createPractice(deck)
-const {s}=session
-const search=createLookup(cat,readingKeys,ruleTable)
-const reduce=window.matchMedia('(prefers-reduced-motion: reduce)')
-const now=()=>player.ctx&&!quiet?player.time:performance.now()/1000
-let raf=0,lastBeat=-1,starting=false,quiet=false,feedback=''
-const head=[...document.querySelectorAll('.head span')].slice(1)
-const rows=['A1','A2','B1','B2'].map(name=>{
-  const row=make('div',null,'measure line')
-  row.dataset.pair=name[0]
-  row.append(make('span',name))
-  for(let i=0;i<4;i++)row.append(make('span',null,i===3?'target':'pulse'))
-  $('lines').append(row)
+const session = createPractice(cat)
+const {s} = session
+const search = createLookup(cat, readingKeys, ruleTable)
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
+const now = () => player.ctx && !quiet ? player.time : performance.now() / 1000
+let raf = 0, lastBeat = -1, starting = false, quiet = false, feedback = ''
+const groupName = group => group % 2 === 0 ? 'A' : 'B'
+const bars = []
+const heights = [5, 5, 5, 9, 17, 14, 11, 26, 41, 28, 19, 39, 48, 26, 17, 29]
+for (const side of ['waveLeft', 'waveRight']) {
+  heights.forEach((height, i) => {
+    const bar = make('b')
+    bar.style.height = height / 66 * 100 + '%'
+    bar.style.opacity = .26 + .035 * i
+    $(side).append(bar)
+    bars.push(bar)
+  })
+}
+
+function pressed(root, attr, value) {
+  for (const b of $(root).querySelectorAll('button')) {
+    b.setAttribute('aria-pressed', String(b.dataset[attr] === String(value)))
+  }
+}
+function message() {
+  const pending = []
+  if (s.target.bpm !== s.bpm) pending.push('下拍 ' + s.target.bpm + ' BPM')
+  if (s.target.track !== s.track) pending.push('下小節切換〈' + tracks[s.target.track].name + '〉')
+  $('notice').textContent = feedback || pending.join('，') || '跟著拍點接詞，把亮色的字放在第 4 拍。'
+}
+
+const queue = make('div')
+$('lines').append(queue)
+function createRow() {
+  const row = make('div', null, 'measure line')
+  row.append(make('span'))
+  for (let beat = 0; beat < 4; beat++) {
+    row.append(make('span', null, beat === 3 ? 'target' : 'pulse'))
+  }
   return row
-})
-const bars=[]
-for(const side of ['waveLeft','waveRight']){
-  for(let i=0;i<44;i++){
-    const x=i/43
-    const n=make('b')
-    const h=.14+.86*Math.exp(-((x-.61)**2)/.051)
-    n.style.height=(5+88*h*(.35+.65*Math.cos(i*.81)**2)*(.71+.29*Math.cos(i*.37)))+'%'
-    n.style.opacity=(.25+.47*x).toFixed(2)
-    $(side).append(n)
-    bars.push(n)
+}
+let rows = s.rows.map(createRow)
+queue.append(...rows)
+function rollRows() {
+  const retired = rows.slice(0, 2)
+  const incoming = [createRow(), createRow()]
+  retired.forEach(row => {
+    row.setAttribute('aria-hidden', 'true')
+    row.removeAttribute('aria-current')
+    row.classList.remove('on')
+    row.lastChild.classList.remove('hit')
+  })
+  rows = rows.slice(2).concat(incoming)
+  queue.append(...incoming)
+  const timing = {duration: 350, easing: 'ease-in-out'}
+  // Match the prototype's six layers during the scroll. Only the middle pair stays opaque.
+  for (const row of retired) row.animate({opacity: [1, 0]}, timing)
+  for (const row of incoming) row.animate({opacity: [0, 1]}, timing)
+  const animation = queue.animate([
+    {transform: 'translateY(0)'}, {transform: 'translateY(calc(-1 * var(--roll)))'}
+  ], {...timing, fill: 'forwards'})
+  animation.onfinish = () => {
+    retired.forEach(row => row.remove())
+    animation.cancel()
   }
 }
-const modeName=m=>m==='single'?'單押':'雙押'
-const names=['A1','A2','B1','B2']
-function pressed(root,attr,value){
-  for(const b of $(root).querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset[attr]===String(value)))
-}
-function message(){
-  const p=[]
-  if(s.target.bpm!==s.bpm)p.push('下拍 '+s.target.bpm+' BPM')
-  if(s.target.bars!==s.bars)p.push('下句每 '+s.target.bars+' 小節換詞')
-  if(s.target.mode!==s.mode)p.push('下輪改為'+modeName(s.target.mode))
-  if(s.target.track!==s.track)p.push('下小節切換〈'+tracks[s.target.track].name+'〉')
-  $('notice').classList.toggle('pending',!!p.length||!!feedback)
-  $('notice').textContent=feedback||p.join('，')||(s.status==='idle'?'跟著拍點接詞，把亮色的字放在第 4 拍。':
-    s.status==='paused'?'已暫停，按「繼續」接回原本的拍點。':
-    s.bar<s.bars-1?'還有 '+(s.bars-1-s.bar)+' 小節，先想好下一句。':
-    s.beat===3?'第 4 拍，收尾！':'第 4 拍收尾')
-}
-function draw(){
-  const playing=s.status==='running',idle=s.status==='idle',w=s.words[s.line]
-  const group=names[s.line][0],ending=s.mode==='single'?1:2,chars=Array.from(w.text)
-  $('app').dataset.group=group
-  $('app').classList.toggle('landing',playing&&s.beat===3&&s.bar===s.bars-1)
-  $('round').textContent='第 '+s.round+' 輪'
-  $('bar').textContent=s.bars>1?'第 '+(s.bar+1)+' / '+s.bars+' 小節':'第 '+(Math.floor(s.total/4)+1)+' 小節'
-  $('rhyme').textContent=w[s.mode].replace('+',' ＋ ')+(w.single==='空韻'?'':' 韻')
-  if($('word').dataset.key!==w.id+s.mode){
-    $('word').dataset.key=w.id+s.mode
-    $('word').dataset.count=w.length
-    $('word').replaceChildren(chars.slice(0,-ending).join(''),make('em',chars.slice(-ending).join('')))
+
+function draw() {
+  const word = s.words[s.line]
+  const idle = s.status === 'idle'
+  const changed = $('word').dataset.key !== word.id
+  const rolled = lastBeat >= 0 && Math.floor(s.total / 8) !== Math.floor(lastBeat / 8)
+  $('board').dataset.group = groupName(s.group)
+  $('rhyme').textContent = '韻腳：' + word.single + ' 韻'
+  if (changed) {
+    const chars = Array.from(word.text)
+    $('word').dataset.key = word.id
+    $('word').dataset.count = word.length
+    $('word').replaceChildren(chars.slice(0, -1).join(''), make('em', chars.at(-1)))
+    if (!idle && !reduce.matches) {
+      $('word').animate([{opacity: .45}, {opacity: 1}], {duration: rolled ? 350 : 150, easing: 'ease-in-out'})
+      if (rolled) rollRows()
+    }
   }
-  $('nextWord').textContent=session.upcoming().text
-  $('shuffle').hidden=!idle
-  head.forEach((e,i)=>e.classList.toggle('on',!idle&&i===s.beat))
-  rows.forEach((row,i)=>{
-    const active=i===s.line
-    row.classList.toggle('on',active)
-    row.classList.toggle('done',i<s.line)
-    row.setAttribute('aria-current',active?'step':'false')
-    row.lastChild.textContent=s.words[i].text
-    for(let j=0;j<4;j++){
-      const cell=row.children[j+1]
-      cell.classList.toggle('past',active&&j<s.beat)
-      cell.classList.toggle('hit',active&&!idle&&j===s.beat)
+  rows.forEach((row, i) => {
+    const active = i === s.line % 2
+    const entry = s.rows[i]
+    row.dataset.group = groupName(entry.group)
+    row.firstChild.textContent = row.dataset.group + entry.number
+    row.lastChild.textContent = entry.word.text
+    row.classList.toggle('on', active)
+    row.setAttribute('aria-current', active ? 'step' : 'false')
+    for (let beat = 0; beat < 4; beat++) {
+      row.children[beat + 1].classList.toggle('hit', active && !idle && beat === s.beat)
     }
   })
-  pressed('modes','mode',s.target.mode)
-  pressed('period','bars',s.target.bars)
-  pressed('tracks','track',s.target.track)
-  $('trackTitle').textContent=tracks[s.track].name
-  if(document.activeElement!==$('bpm'))$('bpm').value=s.target.bpm
-  $('minus').disabled=s.target.bpm<=75
-  $('plus').disabled=s.target.bpm>=110
-  $('play').querySelector('span').textContent=playing?'暫停':idle?'開始練習':'繼續'
-  icon($('play'),playing?'pause':'play')
-  lastBeat=s.total
+  pressed('tracks', 'track', s.target.track)
+  $('trackTitle').textContent = tracks[s.track].name
+  $('bpm').textContent = s.target.bpm + ' BPM'
+  $('minus').disabled = s.target.bpm <= 75
+  $('plus').disabled = s.target.bpm >= 110
+  $('play').textContent = s.status === 'running' ? '暫停' : '開始即興'
+  lastBeat = s.total
   message()
 }
 function frame(){
@@ -98,7 +118,7 @@ function frame(){
     const f=session.phase(t)
     const energy=Math.exp(-5*f)
     for(let i=0;i<bars.length;i++){
-      const pos=i%44
+      const pos=i%16
       bars[i].style.transform='scaleY('+(.79+energy*.46+.22*Math.sin(.69*pos-(s.total+f)*Math.PI*2))+')'
     }
   }
@@ -152,23 +172,35 @@ function setOption(key,value){
   const t=now()
   session.advance(t)
   session.set(key,value)
-  if(!quiet&&s.status==='running'&&(key==='track'||key==='bpm'))player.plan(session.transitions(),t)
+  if(!quiet&&s.status==='running')player.plan(session.transitions(),t)
   draw()
 }
 $('play').onclick=toggle
-$('shuffle').onclick=()=>{session.shuffle();draw()}
-for(const b of $('modes').children)b.onclick=()=>setOption('mode',b.dataset.mode)
-for(const b of $('period').children)b.onclick=()=>setOption('bars',+b.dataset.bars)
-function bpm(v){
-  const n=Math.max(75,Math.min(110,Math.round(v)))
-  $('bpm').value=n
-  if(n!==s.target.bpm)setOption('bpm',n)
+
+function bpm(value) {
+  const n = Math.max(75, Math.min(110, value))
+  if (n !== s.target.bpm) setOption('bpm', n)
 }
-$('bpm').onchange=()=>bpm($('bpm').valueAsNumber||s.target.bpm)
-$('bpm').onfocus=()=>$('bpm').select()
-$('bpm').onkeydown=e=>{
-  if(e.key==='Enter')$('bpm').blur()
-  if(e.key==='Escape'){$('bpm').value=s.target.bpm;$('bpm').blur()}
+
+const themeInputs = [...$('themeList').querySelectorAll('input')]
+function updateSelection() {
+  $('confirmThemes').disabled = !themeInputs.some(input => input.checked)
+}
+$('theme').onclick = () => {
+  pause()
+  for (const input of themeInputs) input.checked = s.themes.includes(input.value)
+  updateSelection()
+  $('themes').showModal()
+}
+$('themeList').onchange = updateSelection
+$('confirmThemes').onclick = () => {
+  const selected = themeInputs.filter(input => input.checked)
+  session.setThemes(selected.map(input => input.value))
+  $('themeTitle').textContent = selected.length === 1
+    ? selected[0].closest('label').querySelector('b').textContent
+    : '已選 ' + selected.length + ' 個主題'
+  $('themes').close()
+  draw()
 }
 let hold
 function endHold(){clearTimeout(hold)}
@@ -196,6 +228,7 @@ function volume(v,muted){
   player.level(v,muted)
   $('level').value=muted?0:Math.round(v*100)
   $('levelOut').textContent=$('level').value+'%'
+  $('level').style.setProperty('--volume',$('levelOut').textContent)
   $('mute').title=muted?'開啟聲音':'靜音'
   $('mute').setAttribute('aria-label',$('mute').title)
   icon($('mute'),muted?'off':'on')
@@ -217,8 +250,8 @@ tracks.forEach((tr,i)=>{
   const button=make('button',null,'song'),description=make('span')
   button.dataset.track=i
   description.append(make('strong',tr.name),make('small',tr.style+' · '+tr.bpm+' BPM'))
-  const check=$('play').querySelector('svg').cloneNode(true)
-  button.append(make('i',null,'art '+tr.id),description,check)
+  const check=$('mute').querySelector('svg').cloneNode(true)
+  button.append(make('i',['☾','♫','◎','•••'][i],'art '+tr.id),description,check)
   icon(button,'check')
   button.onclick=()=>{setOption('track',i);$('songs').close()}
   $('tracks').append(button)
@@ -229,6 +262,7 @@ tracks.forEach((tr,i)=>{
     $('credits').append(p)
   }
 })
+
 let searchMode='single',query='',cursor=0,variant=0
 function showResults(){
   const result=search(query,searchMode,variant)
@@ -241,10 +275,11 @@ function showResults(){
   if(result.mode==='single')searchMode='single'
   const {w,alternatives,partners,mode}=result
   alternatives.forEach((key,i)=>{
-    const b=make('button',key.replace('+',' ＋ '))
-    b.setAttribute('aria-pressed',String(variant===i))
-    if(alternatives.length>1)b.onclick=()=>{variant=i;cursor=0;showResults()}
-    else{b.tabIndex=-1;b.style.cursor='default'}
+    const b=make(alternatives.length>1?'button':'span',key.replace('+',' ＋ '))
+    if(alternatives.length>1){
+      b.setAttribute('aria-pressed',String(variant===i))
+      b.onclick=()=>{variant=i;cursor=0;showResults()}
+    }
     $('variants').append(b)
   })
   const n=mode==='single'?1:2,raw=x=>x.raw.slice(-n).join('+')
@@ -267,10 +302,8 @@ $('queryForm').onsubmit=e=>{e.preventDefault();lookupTerm($('phrase').value.trim
 for(const b of $('searchModes').children)b.onclick=()=>{searchMode=b.dataset.mode;lookupTerm($('phrase').value.trim())}
 $('lookup').onclick=()=>{
   pause()
-  searchMode=s.mode
+  searchMode='single'
   lookupTerm(s.words[s.line].text)
   $('find').showModal()
-  $('phrase').focus()
-  $('phrase').select()
 }
 draw()

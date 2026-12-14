@@ -33,10 +33,11 @@ test('保留完整注音，處理聲調、輕聲、單獨韻母和舌尖音',()=
   assert.equal(word('重修').zhuyin[0],'ㄔㄨㄥˊ')
 })
 
-test('寬鬆雙押依序比兩音節，單押只比末音節',()=>{
-  for(const name of ['夢想','冰箱','瘋狂'])assert.equal(word(name).double,'ㄥ+ㄤ')
-  assert.ok(pair('double','夢想','冰箱'))
-  assert.ok(pair('double','夢想','瘋狂'))
+test('完整韻母雙押依序比兩音節，單押只比末音節',()=>{
+  assert.ok(pair('single','夢想','冰箱'))
+  assert.ok(!pair('single','夢想','瘋狂'))
+  assert.ok(!pair('double','夢想','冰箱'))
+  assert.ok(!pair('double','夢想','瘋狂'))
   assert.deepEqual(word('不用彩排').raw,['ㄨ','ㄩㄥ','ㄞ','ㄞ'])
   assert.equal(word('不用彩排').double,'ㄞ+ㄞ')
   assert.ok(pair('double','開麥','不用彩排'))
@@ -53,14 +54,14 @@ test('寬鬆雙押依序比兩音節，單押只比末音節',()=>{
 
 test('改分韻規則可雙向列出新增和移除的詞對，人工排除不分順序',()=>{
   const input=subset('夢想','冰箱','瘋狂','開麥','不用彩排')
-  const wide=compile(input,config),strict=compile(input,{...config,groups:{}})
+  const wide=compile(input,JSON.parse(read('data/rules-v1.json'))),strict=compile(input,config)
   for(const mode of modes){
     const change=diffPairs(strict,wide,mode)
     assert.ok(change.added.includes(pairId('瘋狂','夢想')))
     assert.deepEqual(change.removed,[])
     assert.deepEqual(diffPairs(wide,strict,mode).removed,change.added)
     const blocked=compile(input,{...config,blockedPairs:[['不用彩排','開麥']]})
-    assert.deepEqual(diffPairs(wide,blocked,mode),{added:[],removed:[pairId('開麥','不用彩排')]})
+    assert.deepEqual(diffPairs(strict,blocked,mode),{added:[],removed:[pairId('開麥','不用彩排')]})
     const c=catalog(blocked)
     for(const name of ['開麥','不用彩排'])assert.deepEqual(c.partners(c.byText.get(name),mode),[])
   }

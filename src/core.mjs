@@ -2,7 +2,7 @@
 export const modes = ['single', 'double']
 const finals = new Set(('ㄚ ㄛ ㄜ ㄝ ㄞ ㄟ ㄠ ㄡ ㄢ ㄣ ㄤ ㄥ ㄦ ㄧ ㄧㄚ ㄧㄛ ㄧㄝ ㄧㄞ ㄧㄠ ㄧㄡ ㄧㄢ ㄧㄣ ㄧㄤ ㄧㄥ ㄨ ㄨㄚ ㄨㄛ ㄨㄞ ㄨㄟ ㄨㄢ ㄨㄣ ㄨㄤ ㄨㄥ ㄩ ㄩㄝ ㄩㄢ ㄩㄣ ㄩㄥ 舌尖前 舌尖後').split(' '))
 const fail = msg => { throw new Error(msg) }
-const norm = text => text.normalize('NFKC').replaceAll('臺','台')
+export const norm = text => text.normalize('NFKC').replaceAll('臺','台')
 export function finalOf(syllable) {
   // Neutral tone precedes the syllable. Standalone ㄧ/ㄨ/ㄩ are NOT initials.
   if (!/^(?:˙[ㄅ-ㄩ]+|[ㄅ-ㄩ]+[ˊˇˋ]?)$/.test(syllable)) fail('注音格式錯誤：'+syllable)

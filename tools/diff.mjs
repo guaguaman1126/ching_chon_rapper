@@ -3,7 +3,7 @@ import {rows,config,read,table,save} from './io.mjs'
 import {compile,diffPairs,modes} from '../src/core.mjs'
 const [from,to]=process.argv.slice(2)
 const load=p=>JSON.parse(read(resolve(p)))
-const before=from?load(from):{...config,groups:{}}
+const before=from?load(from):JSON.parse(read('data/rules-v1.json'))
 const after=to?load(to):config
 const a=compile(rows,before), b=compile(rows,after)
 let output=[['模式','異動','詞一','詞二','原分組一','原分組二','新分組一','新分組二']]
