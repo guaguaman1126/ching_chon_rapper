@@ -44,7 +44,7 @@ export function createPractice(cat, random = Math.random, bars = 16) {
       s.rows.push(...rowsFor(deck.peek(), s.group + 1, 0, 2, number + 2))
     }
   }
-  prepare(bars, ['default'])
+  prepare(bars, ['default', 'meme', 'diva', 'kids'])
 
   function advance(now) {
     if (s.status !== 'running') return

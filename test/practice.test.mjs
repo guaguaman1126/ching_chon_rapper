@@ -712,3 +712,20 @@ test('全螢幕僅在支援時顯示，切換、系統退出與拒絕請求皆�
     assert.equal(button['aria-pressed'], 'true')
   }
 })
+
+test('四種詞庫主題預設全選，初始抽詞與介面一致，重練保留手動選擇', () => {
+  const themes = ['default','meme','diva','kids']
+  const p = newSession()
+  assert.deepEqual(p.s.themes, themes)
+  const allowed = new Set(themeWords(cat, themes))
+  assert.ok(p.s.rows.every(row => allowed.has(row.word)))
+  const page = read('dist/index.html')
+  assert.match(page, /<span id="themeTitle">已選 4 個主題<\/span>/)
+  for (const name of themes) assert.ok(page.includes('type="checkbox" value="'+name+'" checked'))
+  p.setThemes(['kids'])
+  p.reset()
+  assert.deepEqual(p.s.themes, ['kids'])
+  const kids = new Set(themeWords(cat, ['kids']))
+  assert.ok(p.s.rows.every(row => kids.has(row.word)))
+  assert.throws(() => p.setThemes([]), /至少/)
+})
