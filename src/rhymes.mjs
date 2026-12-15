@@ -2,6 +2,7 @@ import {canPair, norm} from './core.mjs'
 
 // Probability per group. Single rhyme takes the remaining probability.
 export const DOUBLE_PROBABILITY = 0.5
+const MAX_SINGLE_PAIRS = 2
 
 // Each theme is a view of the existing tags. Keep the opening examples in the default set.
 const themeTags = {
@@ -11,6 +12,10 @@ const themeTags = {
   kids: ['校園', '飲食', '街景']
 }
 const kidExclusions = new Set(['啤酒', '餓死', '趕死線', '翹課', '一路翹課', '夜衝', '通宵', '熬夜'])
+export const practiceDefaults = {
+  themes: Object.keys(themeTags),
+  opening: [['夜唱', '不散場'], ['限動', '失控'], ['開麥', '不用彩排'], ['下班', '吃大餐']]
+}
 
 export function themeWords(cat, themes) {
   if (!themes.length || themes.some(name => !Object.hasOwn(themeTags, name))) {
@@ -88,7 +93,7 @@ function pairPool(db, words, random) {
 }
 
 // A finite level must have enough separators for its most frequent rhyme.
-// Each intervening pair lets us play up to three more pairs of that rhyme.
+// Each separator opens one more group. A pool can supply several groups.
 function canFinish(pools, selected, count, remaining, left = selected.capacity - count) {
   const needed = remaining - count
   if (needed === 0 || remaining === Infinity) return true
@@ -100,7 +105,7 @@ function canFinish(pools, selected, count, remaining, left = selected.capacity -
   return pools.every(pool => {
     const others = total - (pool === selected ? left : pool.capacity)
     const slots = others + (pool === selected ? 0 : 1)
-    return needed <= others + 3 * slots
+    return needed <= others + MAX_SINGLE_PAIRS * slots
   })
 }
 
@@ -169,8 +174,7 @@ export function createRhymeDeck(cat, {
 
   function drawSingle(pools, example) {
     const options = []
-    for (const count of [1, 2, 3]) {
-      if (count > remaining) break
+    for (let count = 1; count <= Math.min(MAX_SINGLE_PAIRS, remaining); count++) {
       const eligible = pools.filter(pool => pool.key !== previous && pool.capacity >= count &&
         canFinish(pools, pool, count, remaining))
       if (eligible.length) options.push({count, eligible})

@@ -1,6 +1,4 @@
-import {createRhymeDeck} from './rhymes.mjs'
-
-const opening = [['夜唱', '不散場'], ['限動', '失控'], ['開麥', '不用彩排'], ['下班', '吃大餐']]
+import {createRhymeDeck, practiceDefaults} from './rhymes.mjs'
 
 export function createPractice(cat, random = Math.random, bars = 16) {
   const target = {bpm: 90, track: 0}
@@ -14,7 +12,7 @@ export function createPractice(cat, random = Math.random, bars = 16) {
   let deck
   function prepare(limit, themes) {
     if (![8, 16, 32, Infinity].includes(limit)) throw Error('無效的練習長度')
-    const nextDeck = createRhymeDeck(cat, {random, themes, opening, limit})
+    const nextDeck = createRhymeDeck(cat, {random, themes, opening: practiceDefaults.opening, limit})
     Object.assign(s, target, {
       status: 'idle', bars: limit, themes: [...themes], words: nextDeck.next(),
       group: 0, line: 0, beat: 0, total: 0, trackBeat: 0, countIn: 0,
@@ -44,7 +42,7 @@ export function createPractice(cat, random = Math.random, bars = 16) {
       s.rows.push(...rowsFor(deck.peek(), s.group + 1, 0, 2, number + 2))
     }
   }
-  prepare(bars, ['default', 'meme', 'diva', 'kids'])
+  prepare(bars, practiceDefaults.themes)
 
   function advance(now) {
     if (s.status !== 'running') return

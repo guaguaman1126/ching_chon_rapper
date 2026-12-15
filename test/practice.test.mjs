@@ -21,8 +21,8 @@ const word = ({s}) => s.words[s.line].text
 const visible = ({s}) => s.rows.map(row => row.word.text)
 const tiny = (...names) => catalog(compile(db.words.filter(w => names.includes(w.text)), config))
 
-test('首組單押按等寬區間抽 2、4、6 句，預覽可重讀，開場與播放一致', () => {
-  for (const [value, count] of [[0,2],[.333,2],[1/3,4],[.666,4],[2/3,6],[.999,6]]) {
+test('首組單押按等寬區間抽 2、4 句，預覽可重讀，開場與播放一致', () => {
+  for (const [value, count] of [[0,2],[1/3,2],[.4999,2],[.5,4],[2/3,4],[.999,4]]) {
     // First draw chooses single rhyme, second draw chooses its length.
     let draw = 0
     const session = createPractice(cat, () => draw++ === 1 ? value : .75)
@@ -73,15 +73,15 @@ test('開場依抽中模式驗證，機率可調整，單雙押都能連續出�
   }
 })
 
-test('連抽 1,500 組單押，三種長度均衡，整組同韻、相鄰換韻，每對合法，連續 120 詞不重複', () => {
+test('連抽 1,500 組單押，兩種長度均衡，整組同韻、相鄰換韻，每對合法，連續 120 詞不重複', () => {
   const deck = createRhymeDeck(cat, {random: randomSeed(745), doubleProbability: 0})
-  const counts = {2:0,4:0,6:0}
+  const counts = {2:0,4:0}
   const history = []
   let last = null
   for (let i = 0; i < 1500; i++) {
     const group = deck.next()
     assert.equal(group.mode, 'single')
-    assert.ok([2,4,6].includes(group.length))
+    assert.ok([2,4].includes(group.length))
     counts[group.length]++
     assert.notEqual(group[0].single, last)
     last = group[0].single
@@ -92,7 +92,7 @@ test('連抽 1,500 組單押，三種長度均衡，整組同韻、相鄰換韻�
       if (j % 2) assert.ok(canPair(db, 'single', group[j-1], w))
     })
   }
-  for (const count of Object.values(counts)) assert.ok(count > 420 && count < 580)
+  for (const count of Object.values(counts)) assert.ok(Math.abs(count / 1500 - .5) < .05)
 })
 
 test('可配對數量限制組長，排除孤詞、相同末字與封鎖詞對', () => {
@@ -154,7 +154,7 @@ test('固定題數精準收尾，預留其他韻腳做間隔，無解或奇數�
       let last = null
       while (used.size < limit) {
         const group = deck.next()
-        assert.ok([2,4,6].includes(group.length))
+        assert.ok([2,4].includes(group.length))
         if (group.mode === 'double') assert.equal(group.length, 2)
         assert.notEqual(group[0].single, last)
         last = group[0].single
@@ -170,6 +170,19 @@ test('固定題數精準收尾，預留其他韻腳做間隔，無解或奇數�
   }
   assert.throws(() => createRhymeDeck(small, {limit: 3}), /偶數/)
   assert.throws(() => createRhymeDeck(small, {limit: 12}).next(), /末韻不足/)
+})
+
+test('同末韻三對必須拆組，不能先用掉唯一的換韻機會', () => {
+  const same = ['夜唱','全場','散場','登場','開唱','追上']
+  assert.throws(() => createRhymeDeck(tiny(...same), {limit: 6}).next(), /末韻不足/)
+  const separator = ['下班','吃大餐']
+  const deck = createRhymeDeck(tiny(...same, ...separator), {
+    limit: 8, random: () => 0, doubleProbability: 0, opening: [separator]
+  })
+  const groups = [deck.next(), deck.next(), deck.next()]
+  assert.deepEqual(groups.map(g => g.rhymeKey), ['ㄤ','ㄢ','ㄤ'])
+  assert.deepEqual(groups.map(g => g.length), [2,2,4])
+  assert.equal(deck.next(), null)
 })
 
 test('固定關卡拒絕會耗盡稀有末字的雙押與開場，封鎖配對有其他解時能重配', () => {
@@ -213,7 +226,7 @@ test('固定題數混合出題，預覽與實際出詞一致，只取剩餘題�
       const group = deck.next()
       assert.deepEqual(group, preview)
       modes.add(group.mode)
-      assert.ok(group.mode === 'double' ? group.length === 2 : [2,4,6].includes(group.length))
+      assert.ok(group.mode === 'double' ? group.length === 2 : [2,4].includes(group.length))
       assert.notEqual(group[0].single, last)
       last = group[0].single
       for (const [j, w] of group.entries()) {
@@ -451,22 +464,22 @@ test('三種速度均在第 4 拍結束才換詞，第一句後保持四列，�
   }
 })
 
-test('六句跨兩次捲動維持組別與編號，切換主題到下一組生效', () => {
+test('四句跨組捲動維持組別與編號，切換主題到下一組生效', () => {
   const p = createPractice(cat, () => .99)
   const labels = () => p.s.rows.map(r => [r.group, r.number])
   assert.deepEqual(labels(), [[0,1],[0,2],[0,3],[0,4]])
   startOnFirstBar(p)
   p.advance(8*60/90)
-  assert.deepEqual(labels(), [[0,3],[0,4],[0,5],[0,6]])
-  p.advance(16*60/90)
-  assert.deepEqual(labels(), [[0,5],[0,6],[1,7],[1,8]])
+  assert.deepEqual(labels(), [[0,3],[0,4],[1,5],[1,6]])
   const previous = p.s.words
   p.setThemes(['kids'])
   assert.deepEqual(p.s.words, previous)
   const preview = visible(p).slice(2)
-  p.advance(24*60/90)
+  p.advance(16*60/90)
   assert.deepEqual(visible(p).slice(0,2), preview)
-  assert.deepEqual(p.s.rows.map(r => r.number), [7,8,9,10])
+  assert.deepEqual(labels(), [[1,5],[1,6],[1,7],[1,8]])
+  p.advance(24*60/90)
+  assert.deepEqual(labels(), [[1,7],[1,8],[2,9],[2,10]])
   const kids = new Set(themeWords(cat, ['kids']))
   assert.ok(p.s.words.every(w => kids.has(w)))
   assert.notEqual(p.s.words[0].single, previous[0].single)
@@ -506,7 +519,7 @@ test('15 種非空主題組合各跑 1,000 組，兩模式共用歷史、末韻�
   const themes = ['default','meme','diva','kids']
   const groups = {single: 0, double: 0}
   const words = {single: 0, double: 0}
-  const lengths = {2: 0, 4: 0, 6: 0}
+  const lengths = {2: 0, 4: 0}
   for (let mask = 1; mask < 16; mask++) {
     const names = themes.filter((_,i) => mask & (1<<i))
     const allowed = new Set(names.flatMap(name => themeWords(cat,[name])))
@@ -526,7 +539,7 @@ test('15 種非空主題組合各跑 1,000 組，兩模式共用歷史、末韻�
         doubles++
       } else {
         assert.equal(mode, 'single')
-        assert.ok([2,4,6].includes(group.length))
+        assert.ok([2,4].includes(group.length))
         lengths[group.length]++
       }
       groups[mode]++
@@ -548,7 +561,7 @@ test('15 種非空主題組合各跑 1,000 組，兩模式共用歷史、末韻�
     assert.ok(doubles > 400 && doubles < 600, names.join(',') + ' 雙押組數 ' + doubles)
   }
   assert.ok(Math.abs(groups.double / 15000 - DOUBLE_PROBABILITY) < .02)
-  for (const count of Object.values(lengths)) assert.ok(Math.abs(count / groups.single - 1/3) < .03)
+  for (const count of Object.values(lengths)) assert.ok(Math.abs(count / groups.single - .5) < .03)
   console.log('混合出題統計', {groups, words, lengths})
 })
 

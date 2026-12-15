@@ -1,7 +1,8 @@
 import {rows,config,db,read,save,table} from './io.mjs'
 import './render.mjs'
 import {readFileSync} from 'node:fs'
-import {catalog,compile,modes,createSampler,randomSeed} from '../src/core.mjs'
+import {catalog,compile,modes,randomSeed} from '../src/core.mjs'
+import {createRhymeDeck,practiceDefaults} from '../src/rhymes.mjs'
 const cat=catalog(db),strict=catalog(compile(rows,{...config,groups:{}}))
 const tally=items=>items.reduce((acc,k)=>{acc[k]=(acc[k]||0)+1;return acc},Object.create(null))
 const report={version:db.version,total:rows.length,lengths:tally(rows.map(w=>w.length)),sources:tally(rows.map(w=>w.source.startsWith('TBCL-')?'TBCL':w.source)),status:tally(rows.map(w=>w.status)),tags:tally(rows.flatMap(w=>w.tags))}
@@ -29,12 +30,12 @@ for(const row of inspect){
 }
 priority.sort((a,b)=>a[8]-b[8]||a[7]-b[7])
 report.priority=priority.length
-const example=[['模式','輪次','A1','A2','B1','B2','A 組','B 組']]
-for(const mode of modes){
-  const draw=createSampler(cat,randomSeed(20261214))
-  for(let i=1;i<=60;i++){
-    const list=draw.round(mode)
-    example.push([mode==='single'?'單押':'雙押',i,...list.map(w=>w.text),list[0][mode],list[2][mode]])
+const example=[['組別','詞序','模式','組長','詞彙','韻腳']]
+const deck=createRhymeDeck(cat,{...practiceDefaults,random:randomSeed(20261214)})
+for(let i=1;i<=120;i++){
+  const group=deck.next()
+  for(const [j,word] of group.entries()){
+    example.push([i,j+1,group.mode==='single'?'單押':'雙押',group.length,word.text,group.rhymeKey])
   }
 }
 const dump=obj=>JSON.stringify(obj).replaceAll('<','\\u003c')
@@ -58,7 +59,7 @@ const page=read('src/review.html')
   .replace('<!--LOGO-->',()=>logo)
   .replace('/*DATA*/',()=> 'const data='+dump(db)+', stats='+dump(report)+';')
   .replace('/*LOOKUP*/',()=>lookup)
-  .replace('/*CORE*/',()=>read('src/core.mjs').replace(/^export /gm,''))
+  .replace('/*CORE*/',()=>inline('core.mjs')+'\n'+inline('review.mjs'))
 save('lexicon.json',JSON.stringify(db))
 save('summary.json',JSON.stringify(report,null,2))
 save('inspection.tsv',table([head,...inspect]))

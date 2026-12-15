@@ -1,7 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Script} from 'node:vm'
-import {catalog,canPair,compile,createSampler,diffPairs,finalOf,modes,pairId,parseTSV,randomSeed} from '../src/core.mjs'
+import {catalog,canPair,compile,diffPairs,finalOf,modes,pairId,parseTSV,randomSeed} from '../src/core.mjs'
+import {createSampler} from '../src/review.mjs'
+import {createPractice} from '../src/session.mjs'
 import {db,config,rows,read,forGame} from '../tools/io.mjs'
 
 const cat=catalog(db)
@@ -153,7 +155,29 @@ test('優先試唸表能追溯缺伴、輕聲和舌尖音，示例可實際配�
   }
 })
 
-test('交付的 JSON、試讀頁、來源署名與 120 輪隨機表及 8 輪精選表一致',()=>{
+test('固定種子報表逐詞比對 120 組無限練習，詞序、模式、組長與韻腳一致',()=>{
+  const lines=read('dist/rounds.tsv').trimEnd().split(/\r?\n/)
+  assert.equal(lines[0],'組別\t詞序\t模式\t組長\t詞彙\t韻腳')
+  const p=createPractice(cat,randomSeed(20261214),Infinity)
+  p.play(0)
+  p.advance(4*60/p.s.bpm)
+  let row=1,previous=null
+  for(let i=1;i<=120;i++){
+    const {words,mode,rhymeKey}=p.s
+    assert.equal(p.s.group,i-1)
+    assert.notEqual(words[0].single,previous)
+    previous=words[0].single
+    for(const [j,w] of words.entries()){
+      assert.equal(lines[row++],[i,j+1,mode==='single'?'單押':'雙押',words.length,w.text,rhymeKey].join('\t'))
+      assert.equal(w[mode],rhymeKey)
+      if(j%2)assert.ok(canPair(db,mode,words[j-1],w))
+      p.advance(p.s.next+3*60/p.s.bpm)
+    }
+  }
+  assert.equal(row,lines.length)
+})
+
+test('交付的 JSON、試讀頁、來源署名與 8 輪精選表一致',()=>{
   const data=JSON.parse(read('dist/lexicon.json'))
   assert.deepEqual(data,db)
   assert.equal(data.attribution.publisher,'國家教育研究院')
@@ -162,11 +186,10 @@ test('交付的 JSON、試讀頁、來源署名與 120 輪隨機表及 8 輪精�
   assert.ok(html.includes(JSON.stringify(db).replaceAll('<','\\u003c')))
   assert.ok(html.includes('CC BY'))
   new Script(html.split('<script>')[1].split('</script>')[0])
-  const list=read('dist/rounds.tsv').trim().split(/\r?\n/).slice(1)
-  assert.equal(list.length,120)
+  assert.ok(!read('dist/index.html').includes('createSampler'))
   const trials=read('data/trials.tsv').trim().split(/\r?\n/).slice(1)
   assert.equal(trials.length,8)
-  for(const line of [...list,...trials]){
+  for(const line of trials){
     const [mode,,a,b,c,d,ka,kb]=line.split('\t'),m=mode==='單押'?'single':'double'
     assert.ok(pair(m,a,b)&&pair(m,c,d))
     assert.equal(word(a)[m],ka)
