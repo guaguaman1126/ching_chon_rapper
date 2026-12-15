@@ -318,6 +318,14 @@ form .primary { width: 75px; height: 40px; border-radius: 10px; font-size: 14px;
   .controls { gap: 8px; margin-top: 8px }
   .speed, #play { height: clamp(48px, 14vw, 62px) }
 }
+/* ponytail: keep the document scrollable across the native toolbar's travel,
+   while the app fills the current viewport; no scripted scrolling. */
+@supports (height: 100lvh) and (height: 100svh) {
+  @media (max-width: 599px) and (pointer: coarse) and (display-mode: browser) {
+    body { min-height: calc(100lvh + var(--toolbar-travel, 100lvh - 100svh)) }
+    .app { position: sticky; top: 0 }
+  }
+}
 @media (max-width: 374px) {
   #theme { padding-inline: 7px; gap: 4px; font-size: 14px }
 }

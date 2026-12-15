@@ -650,3 +650,14 @@ test('查詞支援單字、非詞庫短語與多音字。錯誤查詢不傳回�
   assert.equal(lookup('在政大！','double').w.double,'ㄥ+ㄚ')
   for(const query of ['', 'abc',' '])assert.ok(lookup(query,'single').error)
 })
+
+test('手機瀏覽器保留原生文件捲動空間、動態高度與安全區，建置產物同步', () => {
+  const css = read('src/practice.css')
+  const page = read('dist/index.html')
+  assert.ok(page.includes(css.trim()))
+  assert.match(css, /min-height:\s*100dvh/)
+  assert.match(css, /@media \(max-width: 599px\) and \(pointer: coarse\) and \(display-mode: browser\)/)
+  assert.match(css, /body\s*\{\s*min-height:\s*calc\(100lvh \+ var\(--toolbar-travel, 100lvh - 100svh\)\)/)
+  assert.match(css, /\.app\s*\{\s*position:\s*sticky;\s*top:\s*0/)
+  assert.match(css, /env\(safe-area-inset-bottom\)/)
+})
