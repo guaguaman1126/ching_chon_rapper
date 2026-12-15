@@ -98,6 +98,7 @@ nav button svg { width: 20px; height: 20px }
 #rhyme { font-size: 14px; color: var(--accent) }
 .spotlight { gap: 2.42cqw }
 #word { color: var(--chalk); font-size: min(21.21cqw, 80px); font-weight: 700; line-height: 1.18; white-space: nowrap }
+#word[data-count="1"] { min-width: 2em; text-align: center; color: var(--accent) }
 #word[data-count="3"] { font-size: min(17.27cqw, 65px) }
 #word[data-count="4"] { font-size: min(13cqw, 50px) }
 em { color: var(--accent); font-style: normal }
@@ -107,7 +108,7 @@ em { color: var(--accent); font-style: normal }
 .measure {
   display: grid;
   align-items: center;
-  grid-template-columns: 28px repeat(3, minmax(0, 1fr)) minmax(88px, 36%);
+  grid-template-columns: var(--bar-width, 28px) repeat(3, minmax(0, 1fr)) minmax(88px, 36%);
   gap: 4px;
   padding: 0 4px;
   text-align: center;
@@ -126,12 +127,15 @@ em { color: var(--accent); font-style: normal }
   transition: background-color .15s ease-in-out, box-shadow .15s ease-in-out;
 }
 .line.on { background: #315e50; box-shadow: inset 0 0 0 1.6px var(--accent) }
-.line span:not(:first-child) { display: grid; height: 100%; place-items: center; border-radius: 8px }
+.line span:not(:first-child) { display: flex; height: 100%; align-items: center; justify-content: center; border-radius: 8px }
 .pulse { background: #365f53; box-shadow: inset 0 0 0 .8px #4b7768 }
 .on .pulse { background: #416d5f }
 .pulse::after { content: ""; border-radius: 50%; background: #a3bfb0; width: 6px; height: 6px }
-.target { color: var(--hit); background: var(--tile); box-shadow: inset 0 0 0 1px var(--edge); font-size: min(5.76cqw, 22px) }
+.target { color: var(--ink); background: var(--tile); box-shadow: inset 0 0 0 1px var(--edge); font-size: min(5.76cqw, 22px) }
+.target em { color: var(--hit) }
 .line .hit { background: var(--hit); color: var(--chalk); box-shadow: none }
+.target.hit { color: var(--tile) }
+.target.hit em { color: var(--chalk) }
 .pulse.hit::after { width: 12px; height: 12px; background: var(--chalk) }
 #notice { min-height: 33px; display: grid; place-items: center; text-align: center }
 .tray { height: 20px; background: #a28c71; gap: 8px; padding-right: 10px; justify-content: flex-end }
@@ -140,17 +144,27 @@ em { color: var(--accent); font-style: normal }
 .tray i:nth-child(3) { background: #ffb9af }
 .tray i:last-child { width: 37px; height: 10px; background: #675847; border: 1px solid #b6a38c }
 .controls { display: grid; gap: 10px; margin-top: 12px }
-#theme, #choose, #mute, .speed {
+.practice-options { display: grid; grid-template-columns: minmax(0, 1fr) 116px; gap: 8px }
+#theme, #choose, #mute, .speed, #lengthSelect, #endPractice {
   background: #fffdf7;
   border: 1px solid var(--line);
   border-radius: 12px;
   height: 44px;
 }
 #theme, #choose { padding: 0 12px; gap: 8px }
-#theme { font-weight: 700; font-size: 15px }
-#themeTitle { font-size: 12px; font-weight: 400; color: var(--soft); margin-left: auto }
+#theme { font-weight: 700; font-size: 15px; white-space: nowrap; padding: 0 9px; gap: 6px }
+#themeTitle { font-size: 12px; font-weight: 400; color: var(--soft); margin-left: auto; overflow: hidden; text-overflow: ellipsis }
 .note { color: var(--blue) }
 svg.down { width: 14px; height: 14px; color: var(--soft) }
+#practiceLength { position: relative }
+#practiceLength svg { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none }
+#practiceLength .note { left: 9px; width: 19px; height: 19px }
+#practiceLength .down { right: 8px }
+#lengthSelect, #endPractice { font: inherit; font-size: 14px; font-weight: 700; cursor: pointer }
+#lengthSelect { appearance: none; color: var(--ink); width: 100%; padding: 0 22px 0 33px }
+#lengthSelect:disabled { cursor: default; opacity: 1; color: var(--soft) }
+#practiceLength:has(:disabled) .down { display: none }
+#endPractice { color: var(--blue) }
 .sounds { gap: 8px }
 #choose { flex: 1; justify-content: space-between }
 #choose span:last-child { color: var(--soft); font-size: 13px; display: flex; align-items: center; gap: 5px }
@@ -273,8 +287,14 @@ form .primary { width: 75px; height: 40px; border-radius: 10px; font-size: 14px;
   .spectrum { height: 58px }
   #word[data-count="3"] { font-size: min(17.27cqw, 52px) }
 }
+@media (max-width: 374px) {
+  #theme { padding-inline: 7px; gap: 4px; font-size: 14px }
+}
 @media (max-width: 359px) {
   .app { padding-inline: 10px }
+  .practice-options { grid-template-columns: minmax(0, 1fr) 90px }
+  #practiceLength .note { display: none }
+  #lengthSelect { padding-left: 8px }
   .speed { font-size: 16px }
   .speed button { width: 34px }
   dialog, #themes { padding-inline: 14px }
@@ -294,6 +314,7 @@ form .primary { width: 75px; height: 40px; border-radius: 10px; font-size: 14px;
   <symbol id="i-on" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8.5q3 3.5 0 7m3-10q5 6.5 0 13"/></symbol>
   <symbol id="i-off" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m-5 0 5-5"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11" stroke-width="2.5"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
@@ -332,10 +353,23 @@ form .primary { width: 75px; height: 40px; border-radius: 10px; font-size: 14px;
       <div class="tray" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     </section>
     <section class="controls" aria-label="練習設定">
-      <button id="theme" aria-haspopup="dialog">
-        <svg class="note"><use href="#i-layers"/></svg>詞庫主題
-        <span id="themeTitle">預設字詞庫</span><svg class="down"><use href="#i-down"/></svg>
-      </button>
+      <div class="practice-options">
+        <button id="theme" aria-haspopup="dialog">
+          <svg class="note"><use href="#i-layers"/></svg>詞庫主題
+          <span id="themeTitle">預設字詞庫</span><svg class="down"><use href="#i-down"/></svg>
+        </button>
+        <label id="practiceLength">
+          <svg class="note" aria-hidden="true"><use href="#i-clock"/></svg>
+          <select id="lengthSelect" aria-label="練習長度" title="練習長度">
+            <option value="8">8 小節</option>
+            <option value="16" selected>16 小節</option>
+            <option value="32">32 小節</option>
+            <option value="Infinity">無限循環</option>
+          </select>
+          <svg class="down" aria-hidden="true"><use href="#i-down"/></svg>
+        </label>
+        <button id="endPractice" hidden>結束本場</button>
+      </div>
       <div class="sounds">
         <button id="choose" aria-haspopup="dialog">
           <svg class="note"><use href="#i-wave"/></svg><span id="trackTitle">月光</span>
@@ -377,7 +411,8 @@ form .primary { width: 75px; height: 40px; border-radius: 10px; font-size: 14px;
   <div class="dhead"><h2 id="guideHeading">怎麼即興？</h2><button class="close" aria-label="關閉玩法"><svg><use href="#i-close"/></svg></button></div>
   <p>跟著節奏即興，每小節四拍。前三拍想一句話，第四拍用右側亮色的詞收尾。</p>
   <div class="example"><b>單押</b>夜唱　→　不散場</div>
-  <p>同一韻腳隨機連押 2、4 或 6 句。每唱完兩句，詞列一起上移。藍紅換色就換韻。</p>
+  <p>每組隨機抽單押或雙押。單押看最後一字，連押 2、4 或 6 句。雙押看最後兩字，連押 2 句。每兩句上移，藍紅換色就換韻。</p>
+  <p>開場前選擇 8、16、32 小節或無限循環。左側數字是小節編號。暫停後可繼續，或按「結束本場」回到第 1 小節。</p>
   <p>按「＋／−」調整速度，點曲名換 Beat，隨時暫停。</p>
   <details><summary>詞庫與來源</summary><p id="source"></p><a href="https://coct.naer.edu.tw/page.jsp?ID=41" target="_blank" rel="noopener">國家教育研究院《TBCL 華語文詞表 2026 修訂版》</a><p>部分詞與注音採 CC BY，經選詞、拆音與分韻。另有自選詞及補音。</p></details>
   <button class="primary close">知道了</button>
@@ -601,6 +636,9 @@ function createLookup(cat,reader,config){
 
 
 
+// Probability per group. Single rhyme takes the remaining probability.
+const DOUBLE_PROBABILITY = 0.5
+
 // Each theme is a view of the existing tags. Keep the opening examples in the default set.
 const themeTags = {
   default: ['生活', '口語', '饒舌', '街景'],
@@ -629,23 +667,38 @@ function shuffleList(list, random) {
   return list
 }
 
-// Pair the two most frequent distinct suffixes first so a repeated final character
-// cannot strand otherwise usable words. Respect explicit exceptions in canPair.
-function pairPool(db, words, random) {
+function suffixBuckets(words) {
   const buckets = new Map()
-  for (const word of shuffleList(words, random)) {
+  for (const word of words) {
     const suffix = [...norm(word.text)].at(-1)
     if (!buckets.has(suffix)) buckets.set(suffix, [])
     buckets.get(suffix).push(word)
   }
-  const groups = [...buckets.values()]
+  return [...buckets.values()]
+}
+
+// Each pair needs two words, and at least one outside the largest suffix bucket.
+function pairCapacity(groups, size) {
+  const largest = Math.max(0, ...groups.map(group => group.length))
+  return Math.min(Math.floor(size / 2), size - largest)
+}
+
+// Match the two most frequent suffixes first so repeated final characters
+// cannot strand otherwise usable words. Respect explicit exceptions in canPair.
+function pairPool(db, words, random) {
+  const groups = suffixBuckets(shuffleList(words, random))
+  const capacity = pairCapacity(groups, words.length)
   const pairs = []
+  let constrained
   while (groups.length > 1) {
     groups.sort((a, b) => b.length - a.length)
     const first = groups[0].pop()
     for (let i = 1; i < groups.length; i++) {
       const index = groups[i].findIndex(other => canPair(db, 'single', first, other))
-      if (index < 0) continue
+      if (index < 0) {
+        constrained = first
+        continue
+      }
       const [second] = groups[i].splice(index, 1)
       pairs.push(random() < .5 ? [first, second] : [second, first])
       if (!groups[i].length) groups.splice(i, 1)
@@ -653,74 +706,167 @@ function pairPool(db, words, random) {
     }
     if (!groups[0].length) groups.shift()
   }
+  // A blocked edge can spoil a greedy matching. Try matching its endpoint
+  // first (or omitting it) only when the greedy result fell short.
+  if (constrained && pairs.length < capacity) {
+    const rest = words.filter(word => word !== constrained)
+    let best = pairs
+    for (const other of rest) {
+      if (!canPair(db, 'single', constrained, other)) continue
+      const tail = pairPool(db, rest.filter(word => word !== other), random)
+      if (tail.length + 1 > best.length) best = [[constrained, other], ...tail]
+      if (best.length === capacity) return shuffleList(best, random)
+    }
+    const skipped = pairPool(db, rest, random)
+    return skipped.length > best.length ? skipped : shuffleList(best, random)
+  }
   return shuffleList(pairs, random)
 }
 
 // A finite level must have enough separators for its most frequent rhyme.
 // Each intervening pair lets us play up to three more pairs of that rhyme.
-function canFinish(pools, selected, count, remaining) {
+function canFinish(pools, selected, count, remaining, left = selected.capacity - count) {
   const needed = remaining - count
-  if (needed === 0) return true
-  let total = 0
-  for (const pool of pools) total += pool.pairs.length
-  if (total < remaining) return false
+  if (needed === 0 || remaining === Infinity) return true
+  let total = left
+  for (const pool of pools) {
+    if (pool !== selected) total += pool.capacity
+  }
+  if (total < needed) return false
   return pools.every(pool => {
-    const others = total - pool.pairs.length - (pool === selected ? 0 : count)
+    const others = total - (pool === selected ? left : pool.capacity)
     const slots = others + (pool === selected ? 0 : 1)
     return needed <= others + 3 * slots
   })
 }
 
-function createRhymeDeck(cat, {random = Math.random, limit = Infinity, themes, opening = []} = {}) {
+// Only rebuild the theme-specific indexes when the selection changes.
+function candidates(cat, themes) {
+  const words = themes ? themeWords(cat, themes) : cat.db.words
+  const allowed = new Set(words)
+  const endings = new Map()
+  const doubles = []
+  for (const word of words) {
+    if (!endings.has(word.single)) endings.set(word.single, [])
+    endings.get(word.single).push(word)
+    for (const partner of cat.partners(word, 'double')) {
+      if (word.id < partner.id && allowed.has(partner)) doubles.push([word, partner])
+    }
+  }
+  return {allowed, endings, doubles}
+}
+
+function createRhymeDeck(cat, {
+  random = Math.random, limit = Infinity, themes, opening = [], doubleProbability = DOUBLE_PROBABILITY
+} = {}) {
   if (limit !== Infinity && (!Number.isSafeInteger(limit) || limit < 0 || limit % 2)) {
     throw Error('固定題數必須是非負偶數')
+  }
+  if (!Number.isFinite(doubleProbability) || doubleProbability < 0 || doubleProbability > 1) {
+    throw Error('雙押機率必須介於 0 與 1 之間')
   }
   let remaining = limit / 2
   let previous = null
   let history = []
   let preview = null
   let groupIndex = 0
-  let words = themes ? themeWords(cat, themes) : cat.db.words
+  let available = candidates(cat, themes)
   const pick = list => list[Math.floor(random() * list.length)]
 
-  function draw() {
-    if (!remaining) return null
-    const recent = new Set(history)
-    const byRhyme = new Map()
-    for (const word of words) {
-      if (recent.has(word.id)) continue
-      if (!byRhyme.has(word.single)) byRhyme.set(word.single, [])
-      byRhyme.get(word.single).push(word)
-    }
+  function measure(group) {
+    // With no manual exceptions, only match the chosen ending, not every pool.
+    const pairs = cat.db.blocked.length ? pairPool(cat.db, group, random) : null
+    const capacity = pairs?.length ?? pairCapacity(suffixBuckets(group), group.length)
+    return {group, capacity, pairs}
+  }
+
+  function singlePools(recent) {
     const pools = []
-    for (const [key, group] of byRhyme) {
+    for (const [key, words] of available.endings) {
+      if (remaining === Infinity && key === previous) continue
+      const group = words.filter(word => !recent.has(word.id))
       if (group.length < 2) continue
-      const pairs = pairPool(cat.db, group, random)
-      if (pairs.length) pools.push({key, pairs})
+      const pool = measure(group)
+      if (pool.capacity) pools.push({key, ...pool})
     }
+    return pools
+  }
+
+  // A double or opening pair may consume two rare suffixes. Recheck the actual
+  // remaining capacity instead of subtracting one from the best single matching.
+  function afterPair(pool, pair) {
+    return measure(pool.group.filter(word => !pair.includes(word)))
+  }
+  function takePairs(pool, count) {
+    if (!count) return []
+    const pairs = pool.pairs ?? pairPool(cat.db, pool.group, random)
+    return pairs.slice(0, count).flat()
+  }
+
+  function drawSingle(pools, example) {
     const options = []
     for (const count of [1, 2, 3]) {
       if (count > remaining) break
-      const eligible = pools.filter(pool => pool.key !== previous && pool.pairs.length >= count &&
-        (remaining === Infinity || canFinish(pools, pool, count, remaining)))
+      const eligible = pools.filter(pool => pool.key !== previous && pool.capacity >= count &&
+        canFinish(pools, pool, count, remaining))
       if (eligible.length) options.push({count, eligible})
     }
-    if (!options.length) throw Error('可配對的末韻不足，請調整詞庫或題數')
+    if (!options.length) return null
     const {count, eligible} = pick(options)
-    const example = opening[groupIndex]?.map(text => cat.byText.get(text))
-    if (example?.length === 2 && example.every(Boolean) && canPair(cat.db, 'single', ...example)) {
-      const group = byRhyme.get(example[0].single)
-      if (eligible.some(pool => pool.key === example[0].single) && example.every(w => group.includes(w))) {
-        const extras = pairPool(cat.db, group.filter(w => !example.includes(w)), random)
-        if (extras.length >= count - 1) return example.concat(extras.slice(0, count - 1).flat())
+    if (example && canPair(cat.db, 'single', ...example)) {
+      const pool = eligible.find(pool => pool.key === example[0].single)
+      if (pool) {
+        const extras = afterPair(pool, example)
+        const left = extras.capacity - (count - 1)
+        if (left >= 0 && canFinish(pools, pool, count, remaining, left)) {
+          return example.concat(takePairs(extras, count - 1))
+        }
       }
     }
-    return pick(eligible).pairs.slice(0, count).flat()
+    return takePairs(pick(eligible), count)
+  }
+
+  function drawDouble(recent, pools, example) {
+    function fits(pair) {
+      if (remaining === Infinity || remaining === 1) return true
+      const pool = pools.find(pool => pool.key === pair[0].single)
+      return pool && canFinish(pools, pool, 1, remaining, afterPair(pool, pair).capacity)
+    }
+    if (example && canPair(cat.db, 'double', ...example) && fits(example)) return example
+    const pairs = available.doubles.filter(([a, b]) =>
+      a.single !== previous && !recent.has(a.id) && !recent.has(b.id))
+    while (pairs.length) {
+      const index = Math.floor(random() * pairs.length)
+      const [pair] = pairs.splice(index, 1)
+      if (fits(pair)) return random() < .5 ? pair : [pair[1], pair[0]]
+    }
+    return null
+  }
+
+  function draw() {
+    if (!remaining) return null
+    const preferDouble = random() < doubleProbability
+    const recent = new Set(history)
+    const preset = opening[groupIndex]?.map(text => cat.byText.get(text))
+    const example = preset?.length === 2 && preset.every(word => available.allowed.has(word) &&
+      word.single !== previous && !recent.has(word.id)) ? preset : null
+    // Any legal double is also a legal single. Finite levels therefore only
+    // need the capacity by final syllable to prove a completion exists.
+    let pools = remaining === Infinity ? null : singlePools(recent)
+    for (const mode of preferDouble ? ['double', 'single'] : ['single', 'double']) {
+      if (mode === 'single') pools ??= singlePools(recent)
+      const words = mode === 'double' ? drawDouble(recent, pools, example) : drawSingle(pools, example)
+      if (words) return {mode, rhymeKey: words[0][mode], words}
+    }
+    throw Error('可配對的末韻不足，請調整詞庫或題數')
   }
 
   function peek() {
     preview ??= draw()
-    return preview?.slice() ?? null
+    if (!preview) return null
+    // Preserve the word-array API and keep mutable preview copies out of the cache.
+    const {words, mode, rhymeKey} = preview
+    return Object.assign(words.slice(), {mode, rhymeKey})
   }
   function next() {
     const group = peek()
@@ -734,7 +880,7 @@ function createRhymeDeck(cat, {random = Math.random, limit = Infinity, themes, o
     return group
   }
   function setThemes(names) {
-    words = themeWords(cat, names)
+    available = candidates(cat, names)
     preview = null
   }
   return {peek, next, setThemes}
@@ -744,35 +890,49 @@ function createRhymeDeck(cat, {random = Math.random, limit = Infinity, themes, o
 
 const opening = [['夜唱', '不散場'], ['限動', '失控'], ['開麥', '不用彩排'], ['下班', '吃大餐']]
 
-function createPractice(cat, random = Math.random) {
+function createPractice(cat, random = Math.random, bars = 16) {
   const target = {bpm: 90, track: 0}
   const s = {
-    ...target, target, status: 'idle', themes: ['default'],
-    group: 0, line: 0, beat: 0, total: 0, trackBeat: 0,
-    start: 0, next: 0, frozen: 0
+    target,
+    get audioTrack() { return this.countIn ? 3 : this.track }, // Existing four-beat metronome.
+    get bar() { return Math.min(this.bars, Math.floor(this.total / 4) + 1) },
+    get mode() { return this.words.mode },
+    get rhymeKey() { return this.words.rhymeKey }
   }
   let deck
-  function prepare(themes) {
-    const nextDeck = createRhymeDeck(cat, {random, themes, opening})
-    s.words = nextDeck.next()
+  function prepare(limit, themes) {
+    if (![8, 16, 32, Infinity].includes(limit)) throw Error('無效的練習長度')
+    const nextDeck = createRhymeDeck(cat, {random, themes, opening, limit})
+    Object.assign(s, target, {
+      status: 'idle', bars: limit, themes: [...themes], words: nextDeck.next(),
+      group: 0, line: 0, beat: 0, total: 0, trackBeat: 0, countIn: 0,
+      start: 0, next: 0, frozen: 0
+    })
     deck = nextDeck
+    prepareRows()
+  }
+  function reset() {
+    if (s.status === 'running') throw Error('請先暫停練習')
+    prepare(s.bars, s.themes)
   }
 
   // The four-row window advances two lines at a time, independently of rhyme changes.
-  function prepareRows() {
-    const first = s.line - s.line % 2
-    s.rows = s.words.slice(first, first + 4).map((word, i) => ({
-      word, group: s.group, number: first + i + 1
+  function rowsFor(words, group, first, count, number) {
+    return words.slice(first, first + count).map((word, i) => ({
+      word, group, number: number + i, mode: words.mode, rhymeKey: words.rhymeKey
     }))
+  }
+  function prepareRows() {
+    // ponytail: keep the last four rows once the final bar is at the bottom.
+    if (s.bar > s.bars - 2) return
+    const first = s.line - s.line % 2
+    const number = s.bar - s.line % 2
+    s.rows = rowsFor(s.words, s.group, first, 4, number)
     if (s.rows.length === 2) {
-      const following = deck.peek()
-      s.rows.push(...following.slice(0, 2).map((word, i) => ({
-        word, group: s.group + 1, number: i + 1
-      })))
+      s.rows.push(...rowsFor(deck.peek(), s.group + 1, 0, 2, number + 2))
     }
   }
-  prepare(s.themes)
-  prepareRows()
+  prepare(bars, ['default'])
 
   function advance(now) {
     if (s.status !== 'running') return
@@ -780,10 +940,25 @@ function createPractice(cat, random = Math.random) {
       s.start = s.next
       s.bpm = target.bpm
       s.next = s.start + 60 / s.bpm
-      s.total++
       s.trackBeat++
       s.beat = (s.beat + 1) % 4
+      if (s.countIn) {
+        s.countIn--
+        if (!s.countIn) {
+          s.track = target.track
+          s.trackBeat = 0
+        }
+        continue
+      }
+      s.total++
       if (s.beat) continue
+      // Keep the last word visible. There is no next bar or track switch here.
+      if (s.total === s.bars * 4) {
+        s.status = 'finished'
+        s.next = Infinity
+        s.frozen = 0
+        return
+      }
       if (s.track !== target.track) {
         s.track = target.track
         s.trackBeat = 0
@@ -802,6 +977,8 @@ function createPractice(cat, random = Math.random) {
   }
   function play(at) {
     if (s.status === 'running') return
+    if (s.status === 'finished') reset()
+    if (s.status === 'idle') s.countIn = 4
     s.status = 'running'
     s.start = at - s.frozen * 60 / s.bpm
     s.next = s.start + 60 / s.bpm
@@ -809,36 +986,49 @@ function createPractice(cat, random = Math.random) {
   function pause(at) {
     if (s.status !== 'running') return
     advance(at)
+    if (s.status === 'finished') return
     s.frozen = phase(at)
     s.status = 'paused'
   }
   function set(key, value) {
+    const ready = s.status === 'idle' || s.status === 'finished'
+    if (key === 'bars') {
+      if (!ready) throw Error('無效的練習設定，請在開場前選擇長度')
+      if (s.bars !== value) prepare(value, s.themes)
+      return
+    }
     const valid = key === 'bpm' ? value >= 75 && value <= 110 :
       key === 'track' && value >= 0 && value <= 3
     if (!Number.isInteger(value) || !valid) throw Error('無效的練習設定')
     target[key] = value
-    if (s.status === 'idle') s[key] = value
+    if (ready) s[key] = value
   }
   function setThemes(names) {
     if (s.themes.join() === names.join()) return
-    if (s.status === 'idle') prepare(names)
-    else deck.setThemes(names)
+    if (s.status === 'idle' || s.status === 'finished') return prepare(s.bars, names)
+    deck.setThemes(names)
     s.themes = [...names]
     prepareRows()
   }
 
+  // The current beat keeps its duration. Pending tempo changes start on the next beat.
+  function endTime() {
+    if (s.status !== 'running' || s.bars === Infinity) return Infinity
+    return s.next + (s.countIn + s.bars * 4 - s.total - 1) * 60 / target.bpm
+  }
+
   // A simultaneous bar and tempo change needs just one onset at the new tempo.
   function transitions() {
-    if (s.status !== 'running') return []
+    if (s.status !== 'running' || s.total + 1 >= s.bars * 4) return []
     const plan = []
-    const swap = s.track !== target.track
+    const swap = s.audioTrack !== target.track && s.bar < s.bars
     if (s.bpm !== target.bpm && !(swap && s.beat === 3)) {
-      plan.push({at: s.next, track: s.track, bpm: target.bpm, offset: s.trackBeat + 1})
+      plan.push({at: s.next, track: s.audioTrack, bpm: target.bpm, offset: s.trackBeat + 1})
     }
     if (swap) plan.push({at: s.next + (3 - s.beat) * 60 / target.bpm, track: target.track, bpm: target.bpm, offset: 0})
     return plan
   }
-  return {s, advance, play, pause, phase, set, setThemes, transitions}
+  return {s, advance, play, pause, reset, phase, set, setThemes, transitions, endTime}
 }
 
 // PCM clips use a fixed one-channel, 16-bit WAV header produced by tools/render.mjs.
@@ -862,6 +1052,7 @@ class LoopPlayer {
     this.sources=sources
     this.cache=new Map()
     this.voices=[]
+    this.stopAt=Infinity
     this.volume=.65
     this.muted=false
   }
@@ -909,15 +1100,18 @@ class LoopPlayer {
   halt(){
     const t=this.time
     for(const {src,gain,at} of this.voices){
+      if(t>=this.stopAt)continue
       gain.cancelScheduledValues(t)
       gain.setValueAtTime(at>t?0:gain.value,t)
       gain.linearRampToValueAtTime(0,t+.006)
-      src.stop(t+.007)
+      src.stop(Math.min(t+.007,this.stopAt))
     }
     this.voices=[]
+    this.stopAt=Infinity
   }
   // Only replace future automation, keeping the current playhead intact.
-  plan(changes,now){
+  plan(changes,now,stopAt=Infinity){
+    this.stopAt=stopAt
     for(const future of changes)this.load(future.track)
     const active=this.voices.filter(v=>v.at<=now).at(-1)??this.voices[0]
     for(const v of this.voices)if(v!==active)v.src.stop()
@@ -929,6 +1123,13 @@ class LoopPlayer {
       old.gain.setValueAtTime(1,Math.max(now,change.at-.004))
       old.gain.linearRampToValueAtTime(0,change.at)
       this.start(change)
+    }
+    // Stop on the audio clock even if the last animation frame arrives late.
+    if(Number.isFinite(stopAt)){
+      const {gain}=this.voices.at(-1)
+      gain.setValueAtTime(1,Math.max(now,stopAt-.004))
+      gain.linearRampToValueAtTime(0,stopAt)
+      for(const {src} of this.voices)src.stop(stopAt)
     }
   }
   retire(now){
@@ -966,9 +1167,13 @@ function pressed(root, attr, value) {
   }
 }
 function message() {
+  if (s.status === 'finished') {
+    $('notice').textContent = '已完成 ' + s.bars + ' 小節，共 ' + s.total + ' 拍。'
+    return
+  }
   const pending = []
-  if (s.target.bpm !== s.bpm) pending.push('下拍 ' + s.target.bpm + ' BPM')
-  if (s.target.track !== s.track) pending.push('下小節切換〈' + tracks[s.target.track].name + '〉')
+  if (s.target.bpm !== s.bpm && s.total + 1 < s.bars * 4) pending.push('下拍 ' + s.target.bpm + ' BPM')
+  if (s.target.track !== s.track && s.bar < s.bars) pending.push('下小節切換〈' + tracks[s.target.track].name + '〉')
   $('notice').textContent = feedback || pending.join('，') || '跟著拍點接詞，把亮色的字放在第 4 拍。'
 }
 
@@ -982,11 +1187,12 @@ function createRow() {
   }
   return row
 }
+let firstBar = 1
 let rows = s.rows.map(createRow)
 queue.append(...rows)
 function rollRows() {
   const retired = rows.slice(0, 2)
-  const incoming = [createRow(), createRow()]
+  const incoming = s.rows.slice(2).map(createRow)
   retired.forEach(row => {
     row.setAttribute('aria-hidden', 'true')
     row.removeAttribute('aria-current')
@@ -1008,29 +1214,50 @@ function rollRows() {
   }
 }
 
+function highlight(node, word, mode) {
+  const key = word.id + '/' + mode
+  if (node.dataset.key === key) return false
+  const chars = Array.from(word.text)
+  const start = mode === 'double' ? -2 : -1
+  node.dataset.key = key
+  node.replaceChildren(chars.slice(0, start).join(''), make('em', chars.slice(start).join('')))
+  return true
+}
+
 function draw() {
   const word = s.words[s.line]
   const idle = s.status === 'idle'
-  const changed = $('word').dataset.key !== word.id
-  const rolled = lastBeat >= 0 && Math.floor(s.total / 8) !== Math.floor(lastBeat / 8)
-  $('board').dataset.group = groupName(s.group)
-  $('rhyme').textContent = '韻腳：' + word.single + ' 韻'
-  if (changed) {
-    const chars = Array.from(word.text)
-    $('word').dataset.key = word.id
+  const finished = s.status === 'finished'
+  const paused = s.status === 'paused'
+  const rolled = s.rows[0].number > firstBar
+  firstBar = s.rows[0].number
+  $('board').dataset.group = groupName(s.countIn || s.group)
+  const digits = String(s.rows.at(-1).number).length
+  $('board').style.setProperty('--bar-width', Math.max(28, digits * 9) + 'px')
+  const label = s.mode === 'double' ? '雙押' : '單押'
+  $('rhyme').textContent = s.countIn ? '預備拍' : label + ' · ' + s.rhymeKey.replace('+', ' ＋ ') + ' 韻'
+  if (s.countIn) {
+    $('word').dataset.key = ''
+    $('word').dataset.count = 1
+    $('word').textContent = s.countIn
+  } else if (highlight($('word'), word, s.mode)) {
     $('word').dataset.count = word.length
-    $('word').replaceChildren(chars.slice(0, -1).join(''), make('em', chars.at(-1)))
-    if (!idle && !reduce.matches) {
+    if (!idle && !finished && !reduce.matches) {
       $('word').animate([{opacity: .45}, {opacity: 1}], {duration: rolled ? 350 : 150, easing: 'ease-in-out'})
       if (rolled) rollRows()
     }
   }
+  if (s.total === 0 && lastBeat > 0) {
+    for (const animation of queue.getAnimations()) animation.cancel()
+    rows = s.rows.map(createRow)
+    queue.replaceChildren(...rows)
+  }
   rows.forEach((row, i) => {
-    const active = i === s.line % 2
     const entry = s.rows[i]
+    const active = !finished && !s.countIn && entry.number === s.bar
     row.dataset.group = groupName(entry.group)
-    row.firstChild.textContent = row.dataset.group + entry.number
-    row.lastChild.textContent = entry.word.text
+    row.firstChild.textContent = entry.number
+    highlight(row.lastChild, entry.word, entry.mode)
     row.classList.toggle('on', active)
     row.setAttribute('aria-current', active ? 'step' : 'false')
     for (let beat = 0; beat < 4; beat++) {
@@ -1042,16 +1269,21 @@ function draw() {
   $('bpm').textContent = s.target.bpm + ' BPM'
   $('minus').disabled = s.target.bpm <= 75
   $('plus').disabled = s.target.bpm >= 110
-  $('play').textContent = s.status === 'running' ? '暫停' : '開始即興'
-  lastBeat = s.total
+  $('lengthSelect').value = String(s.bars)
+  $('lengthSelect').disabled = !idle && !finished
+  $('practiceLength').hidden = paused
+  $('endPractice').hidden = !paused
+  $('play').textContent = {idle: '開始即興', running: '暫停', paused: '繼續即興', finished: '重新開始'}[s.status]
+  lastBeat = s.total - s.countIn
   message()
 }
 function frame(){
   if(s.status!=='running')return
   const t=now()
   session.advance(t)
+  if(s.status==='finished')return stopPlayback()
   if(!quiet)player.retire(t)
-  if(s.total!==lastBeat)draw()
+  if(s.total-s.countIn!==lastBeat)draw()
   if(!reduce.matches){
     const f=session.phase(t)
     const energy=Math.exp(-5*f)
@@ -1065,6 +1297,9 @@ function frame(){
 function pause(){
   if(s.status!=='running')return
   session.pause(now())
+  stopPlayback()
+}
+function stopPlayback(){
   if(!quiet)player.halt()
   cancelAnimationFrame(raf)
   for(const bar of bars)bar.style.transform=''
@@ -1089,8 +1324,8 @@ async function toggle(){
     const t=now()+.024
     session.play(t)
     if(!quiet){
-      player.start({track:s.track,at:t,bpm:s.bpm,offset:s.trackBeat+s.frozen},s.frozen>.001)
-      player.plan(session.transitions(),now())
+      player.start({track:s.audioTrack,at:t,bpm:s.bpm,offset:s.trackBeat+s.frozen},s.frozen>.001)
+      player.plan(session.transitions(),now(),session.endTime())
       player.ctx.onstatechange=()=>{if(!quiet&&player.ctx.state!=='running')pause()}
     }
     draw()
@@ -1110,10 +1345,17 @@ function setOption(key,value){
   const t=now()
   session.advance(t)
   session.set(key,value)
-  if(!quiet&&s.status==='running')player.plan(session.transitions(),t)
+  if(s.status==='finished')return stopPlayback()
+  if(!quiet&&s.status==='running')player.plan(session.transitions(),t,session.endTime())
   draw()
 }
 $('play').onclick=toggle
+$('lengthSelect').onchange=()=>setOption('bars',Number($('lengthSelect').value))
+$('endPractice').onclick=()=>{
+  session.reset()
+  feedback=''
+  draw()
+}
 
 function bpm(value) {
   const n = Math.max(75, Math.min(110, value))
@@ -1158,7 +1400,7 @@ window.addEventListener('blur',endHold)
 document.addEventListener('visibilitychange',()=>{if(document.hidden){endHold();pause()}})
 window.addEventListener('pagehide',pause)
 document.addEventListener('keydown',e=>{
-  if(document.querySelector('dialog[open]')||e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
+  if(document.querySelector('dialog[open]')||e.target.matches('input,select,#endPractice')||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggle()}
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();bpm(s.target.bpm+(e.code==='ArrowLeft'?-1:1))}
 })

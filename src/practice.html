@@ -15,6 +15,7 @@
   <symbol id="i-on" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8.5q3 3.5 0 7m3-10q5 6.5 0 13"/></symbol>
   <symbol id="i-off" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 10l5 5m-5 0 5-5"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11" stroke-width="2.5"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
@@ -43,10 +44,23 @@
       <div class="tray" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     </section>
     <section class="controls" aria-label="練習設定">
-      <button id="theme" aria-haspopup="dialog">
-        <svg class="note"><use href="#i-layers"/></svg>詞庫主題
-        <span id="themeTitle">預設字詞庫</span><svg class="down"><use href="#i-down"/></svg>
-      </button>
+      <div class="practice-options">
+        <button id="theme" aria-haspopup="dialog">
+          <svg class="note"><use href="#i-layers"/></svg>詞庫主題
+          <span id="themeTitle">預設字詞庫</span><svg class="down"><use href="#i-down"/></svg>
+        </button>
+        <label id="practiceLength">
+          <svg class="note" aria-hidden="true"><use href="#i-clock"/></svg>
+          <select id="lengthSelect" aria-label="練習長度" title="練習長度">
+            <option value="8">8 小節</option>
+            <option value="16" selected>16 小節</option>
+            <option value="32">32 小節</option>
+            <option value="Infinity">無限循環</option>
+          </select>
+          <svg class="down" aria-hidden="true"><use href="#i-down"/></svg>
+        </label>
+        <button id="endPractice" hidden>結束本場</button>
+      </div>
       <div class="sounds">
         <button id="choose" aria-haspopup="dialog">
           <svg class="note"><use href="#i-wave"/></svg><span id="trackTitle">月光</span>
@@ -88,7 +102,8 @@
   <div class="dhead"><h2 id="guideHeading">怎麼即興？</h2><button class="close" aria-label="關閉玩法"><svg><use href="#i-close"/></svg></button></div>
   <p>跟著節奏即興，每小節四拍。前三拍想一句話，第四拍用右側亮色的詞收尾。</p>
   <div class="example"><b>單押</b>夜唱　→　不散場</div>
-  <p>同一韻腳隨機連押 2、4 或 6 句。每唱完兩句，詞列一起上移。藍紅換色就換韻。</p>
+  <p>每組隨機抽單押或雙押。單押看最後一字，連押 2、4 或 6 句。雙押看最後兩字，連押 2 句。每兩句上移，藍紅換色就換韻。</p>
+  <p>開場前選擇 8、16、32 小節或無限循環。左側數字是小節編號。暫停後可繼續，或按「結束本場」回到第 1 小節。</p>
   <p>按「＋／−」調整速度，點曲名換 Beat，隨時暫停。</p>
   <details><summary>詞庫與來源</summary><p id="source"></p><a href="https://coct.naer.edu.tw/page.jsp?ID=41" target="_blank" rel="noopener">國家教育研究院《TBCL 華語文詞表 2026 修訂版》</a><p>部分詞與注音採 CC BY，經選詞、拆音與分韻。另有自選詞及補音。</p></details>
   <button class="primary close">知道了</button>

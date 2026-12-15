@@ -28,9 +28,13 @@ function pressed(root, attr, value) {
   }
 }
 function message() {
+  if (s.status === 'finished') {
+    $('notice').textContent = '已完成 ' + s.bars + ' 小節，共 ' + s.total + ' 拍。'
+    return
+  }
   const pending = []
-  if (s.target.bpm !== s.bpm) pending.push('下拍 ' + s.target.bpm + ' BPM')
-  if (s.target.track !== s.track) pending.push('下小節切換〈' + tracks[s.target.track].name + '〉')
+  if (s.target.bpm !== s.bpm && s.total + 1 < s.bars * 4) pending.push('下拍 ' + s.target.bpm + ' BPM')
+  if (s.target.track !== s.track && s.bar < s.bars) pending.push('下小節切換〈' + tracks[s.target.track].name + '〉')
   $('notice').textContent = feedback || pending.join('，') || '跟著拍點接詞，把亮色的字放在第 4 拍。'
 }
 
@@ -44,11 +48,12 @@ function createRow() {
   }
   return row
 }
+let firstBar = 1
 let rows = s.rows.map(createRow)
 queue.append(...rows)
 function rollRows() {
   const retired = rows.slice(0, 2)
-  const incoming = [createRow(), createRow()]
+  const incoming = s.rows.slice(2).map(createRow)
   retired.forEach(row => {
     row.setAttribute('aria-hidden', 'true')
     row.removeAttribute('aria-current')
@@ -70,29 +75,50 @@ function rollRows() {
   }
 }
 
+function highlight(node, word, mode) {
+  const key = word.id + '/' + mode
+  if (node.dataset.key === key) return false
+  const chars = Array.from(word.text)
+  const start = mode === 'double' ? -2 : -1
+  node.dataset.key = key
+  node.replaceChildren(chars.slice(0, start).join(''), make('em', chars.slice(start).join('')))
+  return true
+}
+
 function draw() {
   const word = s.words[s.line]
   const idle = s.status === 'idle'
-  const changed = $('word').dataset.key !== word.id
-  const rolled = lastBeat >= 0 && Math.floor(s.total / 8) !== Math.floor(lastBeat / 8)
-  $('board').dataset.group = groupName(s.group)
-  $('rhyme').textContent = '韻腳：' + word.single + ' 韻'
-  if (changed) {
-    const chars = Array.from(word.text)
-    $('word').dataset.key = word.id
+  const finished = s.status === 'finished'
+  const paused = s.status === 'paused'
+  const rolled = s.rows[0].number > firstBar
+  firstBar = s.rows[0].number
+  $('board').dataset.group = groupName(s.countIn || s.group)
+  const digits = String(s.rows.at(-1).number).length
+  $('board').style.setProperty('--bar-width', Math.max(28, digits * 9) + 'px')
+  const label = s.mode === 'double' ? '雙押' : '單押'
+  $('rhyme').textContent = s.countIn ? '預備拍' : label + ' · ' + s.rhymeKey.replace('+', ' ＋ ') + ' 韻'
+  if (s.countIn) {
+    $('word').dataset.key = ''
+    $('word').dataset.count = 1
+    $('word').textContent = s.countIn
+  } else if (highlight($('word'), word, s.mode)) {
     $('word').dataset.count = word.length
-    $('word').replaceChildren(chars.slice(0, -1).join(''), make('em', chars.at(-1)))
-    if (!idle && !reduce.matches) {
+    if (!idle && !finished && !reduce.matches) {
       $('word').animate([{opacity: .45}, {opacity: 1}], {duration: rolled ? 350 : 150, easing: 'ease-in-out'})
       if (rolled) rollRows()
     }
   }
+  if (s.total === 0 && lastBeat > 0) {
+    for (const animation of queue.getAnimations()) animation.cancel()
+    rows = s.rows.map(createRow)
+    queue.replaceChildren(...rows)
+  }
   rows.forEach((row, i) => {
-    const active = i === s.line % 2
     const entry = s.rows[i]
+    const active = !finished && !s.countIn && entry.number === s.bar
     row.dataset.group = groupName(entry.group)
-    row.firstChild.textContent = row.dataset.group + entry.number
-    row.lastChild.textContent = entry.word.text
+    row.firstChild.textContent = entry.number
+    highlight(row.lastChild, entry.word, entry.mode)
     row.classList.toggle('on', active)
     row.setAttribute('aria-current', active ? 'step' : 'false')
     for (let beat = 0; beat < 4; beat++) {
@@ -104,16 +130,21 @@ function draw() {
   $('bpm').textContent = s.target.bpm + ' BPM'
   $('minus').disabled = s.target.bpm <= 75
   $('plus').disabled = s.target.bpm >= 110
-  $('play').textContent = s.status === 'running' ? '暫停' : '開始即興'
-  lastBeat = s.total
+  $('lengthSelect').value = String(s.bars)
+  $('lengthSelect').disabled = !idle && !finished
+  $('practiceLength').hidden = paused
+  $('endPractice').hidden = !paused
+  $('play').textContent = {idle: '開始即興', running: '暫停', paused: '繼續即興', finished: '重新開始'}[s.status]
+  lastBeat = s.total - s.countIn
   message()
 }
 function frame(){
   if(s.status!=='running')return
   const t=now()
   session.advance(t)
+  if(s.status==='finished')return stopPlayback()
   if(!quiet)player.retire(t)
-  if(s.total!==lastBeat)draw()
+  if(s.total-s.countIn!==lastBeat)draw()
   if(!reduce.matches){
     const f=session.phase(t)
     const energy=Math.exp(-5*f)
@@ -127,6 +158,9 @@ function frame(){
 function pause(){
   if(s.status!=='running')return
   session.pause(now())
+  stopPlayback()
+}
+function stopPlayback(){
   if(!quiet)player.halt()
   cancelAnimationFrame(raf)
   for(const bar of bars)bar.style.transform=''
@@ -151,8 +185,8 @@ async function toggle(){
     const t=now()+.024
     session.play(t)
     if(!quiet){
-      player.start({track:s.track,at:t,bpm:s.bpm,offset:s.trackBeat+s.frozen},s.frozen>.001)
-      player.plan(session.transitions(),now())
+      player.start({track:s.audioTrack,at:t,bpm:s.bpm,offset:s.trackBeat+s.frozen},s.frozen>.001)
+      player.plan(session.transitions(),now(),session.endTime())
       player.ctx.onstatechange=()=>{if(!quiet&&player.ctx.state!=='running')pause()}
     }
     draw()
@@ -172,10 +206,17 @@ function setOption(key,value){
   const t=now()
   session.advance(t)
   session.set(key,value)
-  if(!quiet&&s.status==='running')player.plan(session.transitions(),t)
+  if(s.status==='finished')return stopPlayback()
+  if(!quiet&&s.status==='running')player.plan(session.transitions(),t,session.endTime())
   draw()
 }
 $('play').onclick=toggle
+$('lengthSelect').onchange=()=>setOption('bars',Number($('lengthSelect').value))
+$('endPractice').onclick=()=>{
+  session.reset()
+  feedback=''
+  draw()
+}
 
 function bpm(value) {
   const n = Math.max(75, Math.min(110, value))
@@ -220,7 +261,7 @@ window.addEventListener('blur',endHold)
 document.addEventListener('visibilitychange',()=>{if(document.hidden){endHold();pause()}})
 window.addEventListener('pagehide',pause)
 document.addEventListener('keydown',e=>{
-  if(document.querySelector('dialog[open]')||e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
+  if(document.querySelector('dialog[open]')||e.target.matches('input,select,#endPractice')||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggle()}
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();bpm(s.target.bpm+(e.code==='ArrowLeft'?-1:1))}
 })

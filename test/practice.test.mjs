@@ -5,21 +5,29 @@ import {Script} from 'node:vm'
 import {db,config,read} from '../tools/io.mjs'
 import {catalog,randomSeed,canPair,compile} from '../src/core.mjs'
 import {createPractice} from '../src/session.mjs'
-import {createRhymeDeck,themeWords} from '../src/rhymes.mjs'
-import {unpackClip} from '../src/audio.mjs'
+import {createRhymeDeck,themeWords,DOUBLE_PROBABILITY} from '../src/rhymes.mjs'
+import {LoopPlayer,unpackClip} from '../src/audio.mjs'
 import {createLookup} from '../src/lookup.mjs'
 
 const cat = catalog(db)
-const newSession = () => createPractice(cat, randomSeed(204))
+const newSession = bars => createPractice(cat, randomSeed(204), bars)
+// Existing beat timelines start at the first practice bar.
+function startOnFirstBar(p, at = 0) {
+  p.play(at - 4 * 60 / p.s.bpm)
+  p.advance(at)
+}
 const near = (x, y) => assert.ok(Math.abs(x-y)<1e-7, x+' != '+y)
 const word = ({s}) => s.words[s.line].text
 const visible = ({s}) => s.rows.map(row => row.word.text)
 const tiny = (...names) => catalog(compile(db.words.filter(w => names.includes(w.text)), config))
 
-test('首組按等寬區間抽 2、4、6 句，預覽可重讀，開場與播放一致', () => {
+test('首組單押按等寬區間抽 2、4、6 句，預覽可重讀，開場與播放一致', () => {
   for (const [value, count] of [[0,2],[.333,2],[1/3,4],[.666,4],[2/3,6],[.999,6]]) {
-    const session = createPractice(cat, () => value)
+    // First draw chooses single rhyme, second draw chooses its length.
+    let draw = 0
+    const session = createPractice(cat, () => draw++ === 1 ? value : .75)
     assert.equal(session.s.bpm, 90)
+    assert.equal(session.s.mode, 'single')
     assert.equal(session.s.words.length, count)
     assert.deepEqual(visible(session).slice(0,2), ['夜唱','不散場'])
     if (count === 2) assert.deepEqual(visible(session).slice(2), ['限動','失控'])
@@ -27,21 +35,52 @@ test('首組按等寬區間抽 2、4、6 句，預覽可重讀，開場與播放
     assert.equal(word(session), '夜唱')
   }
   let calls = 0
-  const deck = createRhymeDeck(cat, {random: () => { calls++; return .5 }})
+  const deck = createRhymeDeck(cat, {random: () => { calls++; return .2 }})
   const first = deck.peek()
+  assert.equal(first.mode, 'double')
+  assert.equal(first.rhymeKey, first[0].double)
   const before = calls
-  deck.peek().pop()
+  const copy = deck.peek()
+  copy.pop()
+  copy.mode = 'single'
+  copy.rhymeKey = ''
   assert.deepEqual(deck.next(), first)
   assert.equal(calls, before)
 })
 
-test('連抽 1,500 組，三種長度均衡，整組同韻、相鄰換韻，每對合法，連續 120 詞不重複', () => {
-  const deck = createRhymeDeck(cat, {random: randomSeed(745)})
+test('開場依抽中模式驗證，機率可調整，單雙押都能連續出現', () => {
+  assert.equal(DOUBLE_PROBABILITY, .5)
+  const opening = [['夜唱','不散場'],['限動','失控']]
+  for (const [probability, value, mode] of [[.5,.499,'double'],[.5,.5,'single'],[.8,.7,'double'],[.1,.2,'single']]) {
+    const deck = createRhymeDeck(cat, {opening, random: () => value, doubleProbability: probability})
+    let previous = null
+    for (const preset of opening) {
+      const group = deck.next()
+      assert.equal(group.mode, mode)
+      assert.equal(group.rhymeKey, group[0][mode])
+      assert.notEqual(group[0].single, previous)
+      previous = group[0].single
+      if (mode === 'single') assert.deepEqual(group.slice(0,2).map(w => w.text), preset)
+      else {
+        assert.equal(group.length, 2)
+        assert.ok(canPair(db, 'double', ...group))
+        assert.notDeepEqual(group.map(w => w.text), preset)
+      }
+    }
+  }
+  for (const doubleProbability of [-.01,1.01,NaN]) {
+    assert.throws(() => createRhymeDeck(cat, {doubleProbability}), /機率/)
+  }
+})
+
+test('連抽 1,500 組單押，三種長度均衡，整組同韻、相鄰換韻，每對合法，連續 120 詞不重複', () => {
+  const deck = createRhymeDeck(cat, {random: randomSeed(745), doubleProbability: 0})
   const counts = {2:0,4:0,6:0}
   const history = []
   let last = null
   for (let i = 0; i < 1500; i++) {
     const group = deck.next()
+    assert.equal(group.mode, 'single')
     assert.ok([2,4,6].includes(group.length))
     counts[group.length]++
     assert.notEqual(group[0].single, last)
@@ -71,6 +110,41 @@ test('可配對數量限制組長，排除孤詞、相同末字與封鎖詞對',
   assert.throws(() => only.next(), /末韻不足/)
 })
 
+test('雙押不足時改用單押，主題、共用歷史、末韻與封鎖規則同時有效', () => {
+  const small = tiny('夜唱','不散場','開麥','彩排','不用彩排','結帳','下班','吃大餐')
+  const deck = createRhymeDeck(small, {
+    doubleProbability: 1, themes: ['diva'], opening: [['開麥','彩排'], ['夜唱','結帳']]
+  })
+  const first = deck.next()
+  assert.equal(first.mode, 'double')
+  assert.deepEqual(first.map(w => w.text), ['開麥','彩排'])
+  const second = deck.next()
+  assert.equal(second.mode, 'single')
+  assert.deepEqual(new Set(second.map(w => w.text)), new Set(['夜唱','不散場']))
+  assert.throws(() => deck.next(), /末韻不足/)
+  const restricted = compile(tiny('開麥','彩排','下班','吃大餐').db.words,
+    {...config,blockedPairs:[['開麥','彩排']]})
+  const fallback = createRhymeDeck(catalog(restricted), {doubleProbability: 1}).next()
+  assert.equal(fallback.mode, 'single')
+  assert.equal(fallback.rhymeKey, 'ㄢ')
+})
+
+test('單雙押之間也要換末韻，兩個雙押鍵即使第一字不同也不能連押同一末韻', () => {
+  const small = tiny('開麥','彩排','後台','走拍','夜唱','結帳')
+  for (const [first, second] of [['single','double'], ['double','single'], ['double','double'], ['single','single']]) {
+    let calls = 0
+    const deck = createRhymeDeck(small, {
+      opening: [['開麥','彩排'],['後台','走拍']],
+      random: () => (calls++ === 0 ? first : second) === 'double' ? 0 : .5
+    })
+    const a = deck.next(), b = deck.next()
+    assert.equal(a.mode, first)
+    assert.equal(a.rhymeKey, first === 'double' ? 'ㄞ+ㄞ' : 'ㄞ')
+    assert.equal(b.mode, second)
+    assert.equal(b[0].single, 'ㄤ')
+  }
+})
+
 test('固定題數精準收尾，預留其他韻腳做間隔，無解或奇數明確回報', () => {
   const small = tiny('夜唱','全場','散場','登場','開唱','追上','下班','吃大餐')
   for (const limit of [0,2,4,6,8]) {
@@ -81,6 +155,7 @@ test('固定題數精準收尾，預留其他韻腳做間隔，無解或奇數�
       while (used.size < limit) {
         const group = deck.next()
         assert.ok([2,4,6].includes(group.length))
+        if (group.mode === 'double') assert.equal(group.length, 2)
         assert.notEqual(group[0].single, last)
         last = group[0].single
         for (const w of group) {
@@ -97,11 +172,267 @@ test('固定題數精準收尾，預留其他韻腳做間隔，無解或奇數�
   assert.throws(() => createRhymeDeck(small, {limit: 12}).next(), /末韻不足/)
 })
 
+test('固定關卡拒絕會耗盡稀有末字的雙押與開場，封鎖配對有其他解時能重配', () => {
+  // Taking 開麥／彩排 leaves two 台 suffixes. A six-word level needs both ㄞ pairs.
+  const small = tiny('開麥','彩排','上台','下台','下班','吃大餐')
+  const restricted = compile(tiny('開麥','彩排','上台','再來').db.words,
+    {...config,blockedPairs:[['上台','再來']]})
+  for (let seed = 0; seed < 30; seed++) {
+    const deck = createRhymeDeck(small, {
+      limit: 6, random: randomSeed(seed), doubleProbability: 1, opening: [['開麥','彩排']]
+    })
+    const groups = []
+    while (deck.peek()) {
+      const group = deck.next()
+      assert.equal(group.mode, 'single')
+      assert.notEqual(group.rhymeKey, groups.at(-1)?.rhymeKey)
+      for (let j = 0; j < group.length; j += 2) {
+        assert.ok(canPair(small.db, 'single', group[j], group[j+1]))
+      }
+      groups.push(group)
+    }
+    assert.equal(groups.flat().length, 6)
+    assert.deepEqual(new Set(groups.flat()), new Set(small.db.words))
+    assert.equal(deck.next(), null)
+    const four = createRhymeDeck(catalog(restricted), {limit: 4, random: randomSeed(seed)}).next()
+    assert.equal(four.length, 4)
+    assert.equal(four.mode, 'single')
+    assert.ok(canPair(restricted, 'single', four[0], four[1]))
+    assert.ok(canPair(restricted, 'single', four[2], four[3]))
+  }
+})
+
+test('固定題數混合出題，預覽與實際出詞一致，只取剩餘題數可完成的組長', () => {
+  const modes = new Set()
+  for (const limit of [8,16,20,32,48,120]) {
+    const deck = createRhymeDeck(cat, {limit, random: randomSeed(limit)})
+    const ids = new Set()
+    let last = null
+    while (ids.size < limit) {
+      const preview = deck.peek()
+      const group = deck.next()
+      assert.deepEqual(group, preview)
+      modes.add(group.mode)
+      assert.ok(group.mode === 'double' ? group.length === 2 : [2,4,6].includes(group.length))
+      assert.notEqual(group[0].single, last)
+      last = group[0].single
+      for (const [j, w] of group.entries()) {
+        assert.equal(w[group.mode], group.rhymeKey)
+        if (j % 2) assert.ok(canPair(db, group.mode, group[j-1], w))
+        assert.ok(!ids.has(w.id))
+        ids.add(w.id)
+      }
+    }
+    assert.equal(ids.size, limit)
+    assert.equal(deck.peek(), null)
+    assert.equal(deck.next(), null)
+  }
+  assert.deepEqual(modes, new Set(['single', 'double']))
+})
+
+test('四拍預備不消耗小節或詞，暫停、調速和換曲後仍在倒數結束時開始', () => {
+  const p = newSession(), {s} = p
+  const preview = s.rows
+  p.play(0)
+  const click = JSON.parse(read('data/tracks.json')).findIndex(t => t.id === 'click')
+  assert.equal(s.audioTrack,click)
+  near(p.transitions()[0].at,4*60/90)
+  near(p.endTime(),68*60/90)
+  for (const n of [4,3,2,1]) {
+    assert.equal(s.countIn,n)
+    assert.equal(s.total,0)
+    assert.equal(s.rows,preview)
+    if (n === 3) {
+      p.pause(s.start+30/90)
+      p.set('bpm',100)
+      p.set('track',2)
+      p.play(10)
+      assert.equal(s.countIn,3)
+      near(s.next,10+30/90)
+      const [tempo, song] = p.transitions()
+      assert.equal(tempo.track,click)
+      assert.equal(song.track,2)
+      near(song.at,s.next+2*60/100)
+      near(p.endTime(),song.at+64*60/100)
+    }
+    p.advance(s.next)
+  }
+  assert.deepEqual([s.countIn,s.bar,s.total,s.beat,s.trackBeat,s.audioTrack],[0,1,0,0,0,2])
+  assert.equal(word(p),preview[0].word.text)
+  p.advance(p.endTime())
+  assert.equal(s.total,64)
+  p.play(100)
+  assert.equal(s.countIn,4)
+})
+
+test('預設 16 小節，練習長度只在開場前選擇，暫停續播不會重抽或歸零', () => {
+  const p = newSession(), {s} = p
+  assert.equal(s.bars,16)
+  assert.equal(s.bar,1)
+  for (const value of [0,4,12,24,64,-8,NaN,'16']) assert.throws(() => p.set('bars',value), /無效/)
+  assert.equal(s.bars,16)
+  p.set('bars',8)
+  startOnFirstBar(p)
+  assert.throws(() => p.set('bars',32), /開場前/)
+  assert.throws(() => p.reset(), /暫停/)
+  p.pause(13.5*60/90)
+  const preview = s.rows
+  assert.equal(s.bar,4)
+  near(s.frozen,.5)
+  assert.throws(() => p.set('bars',Infinity), /開場前/)
+  p.play(100)
+  assert.equal(s.rows,preview)
+  assert.equal(s.bars,8)
+  assert.equal(s.total,13)
+  near(p.endTime(),100+18.5*60/90)
+  p.advance(s.next)
+  assert.equal(s.total,14)
+  assert.equal(s.bar,4)
+})
+
+test('8、16、32 小節各主題組合逐拍驗收，最後一小節到達底列便固定四列，不超抽', () => {
+  const topics = ['default','meme','diva','kids']
+  for (const limit of [8,16,32]) {
+    for (let mask=1; mask<16; mask++) {
+      const rng = randomSeed(limit*100 + mask)
+      let draws = 0
+      const p = createPractice(cat, () => { draws++; return rng() })
+      const {s} = p
+      p.set('bars',limit)
+      p.setThemes(topics.filter((_,i) => mask & (1<<i)))
+      p.set('bpm',[75,90,110][mask%3])
+      const start = 10, step = 60/s.bpm, end = start + limit*4*step
+      startOnFirstBar(p,start)
+      near(p.endTime(),end)
+      let lastPairDraws, lastWord
+      const seen = new Set()
+      for (let i=0; i<limit; i++) {
+        const first = Math.min(i - i%2 + 1,limit-3)
+        const numbers = [first,first+1,first+2,first+3]
+        const rows = s.rows
+        assert.deepEqual(rows.map(r => r.number),numbers)
+        assert.equal(s.bar,i+1)
+        assert.equal(rows[s.bar-first].word,s.words[s.line])
+        assert.equal(rows[s.bar-first].mode,s.mode)
+        assert.ok(s.words.length + i - s.line <= limit)
+        assert.ok(!seen.has(word(p)))
+        seen.add(word(p))
+        if (i === limit-4) lastPairDraws = draws
+        lastWord = word(p)
+        for (let beat=0; beat<4; beat++) {
+          p.advance(start + (i*4+beat+1)*step - .0001)
+          assert.equal(s.status,'running')
+          assert.equal(s.total,i*4+beat)
+          assert.equal(s.beat,beat)
+          assert.equal(s.rows,rows)
+          assert.equal(word(p),lastWord)
+        }
+        p.advance(start + (i+1)*4*step)
+        if (i>=limit-4) assert.equal(s.rows,rows)
+        else if (i%2) assert.deepEqual(s.rows.slice(0,2),rows.slice(2))
+      }
+      assert.equal(s.status,'finished')
+      near(s.start,end)
+      assert.equal(s.next,Infinity)
+      assert.deepEqual(p.transitions(),[])
+      p.advance(end+1000)
+      p.pause(end+1000)
+      assert.equal(s.status,'finished')
+      assert.equal(s.total,limit*4)
+      assert.equal(s.bar,limit)
+      assert.equal(word(p),lastWord)
+      assert.equal(draws,lastPairDraws)
+      assert.deepEqual(s.rows.map(r=>r.number),[limit-3,limit-2,limit-1,limit])
+    }
+  }
+})
+
+test('最後一小節調速、換曲、暫停及延遲更新都不排入下一小節', () => {
+  const p = newSession(), {s} = p
+  startOnFirstBar(p)
+  p.advance(60*60/90)
+  assert.equal(s.bar,16)
+  p.set('track',2)
+  p.set('bpm',110)
+  const deadline = s.next + 3*60/110
+  near(p.endTime(),deadline)
+  assert.deepEqual(p.transitions(),[{at:s.next,track:0,bpm:110,offset:61}])
+  p.pause(deadline - .5*60/110)
+  assert.equal(s.total,63)
+  near(s.frozen,.5)
+  const last = word(p)
+  p.set('bpm',75)
+  p.play(80)
+  assert.deepEqual(p.transitions(),[])
+  near(p.endTime(),80+.5*60/110)
+  p.pause(p.endTime())
+  assert.equal(s.status,'finished')
+  assert.equal(s.total,64)
+  assert.equal(s.track,0)
+  assert.equal(word(p),last)
+  const deckWords = s.words
+  p.play(100)
+  assert.notEqual(s.words,deckWords)
+  assert.deepEqual([s.bar,s.line,s.group,s.total,s.beat,s.trackBeat,s.frozen],[1,0,0,0,0,0,0])
+  assert.deepEqual(s.rows.map(r=>r.number),[1,2,3,4])
+  assert.deepEqual([s.bpm,s.track,s.bars],[75,2,16])
+  p.advance(1000)
+  assert.equal(s.status,'finished')
+  assert.equal(s.total,64)
+  p.set('bars',32)
+  assert.deepEqual([s.status,s.bars,s.bar,s.total],['idle',32,1,0])
+})
+
+test('無限循環可跨過 32 小節，手動結束後從第 1 小節重建預覽和抽詞歷史', () => {
+  const p = createPractice(cat,()=>.99)
+  p.set('bars',Infinity)
+  startOnFirstBar(p)
+  assert.equal(p.endTime(),Infinity)
+  p.advance(400*60/90)
+  assert.deepEqual([p.s.status,p.s.bar,p.s.total],['running',101,400])
+  assert.deepEqual(p.s.rows.map(r=>r.number),[101,102,103,104])
+  p.pause(p.s.start+.1)
+  p.reset()
+  assert.deepEqual([p.s.status,p.s.bar,p.s.total,p.s.frozen],['idle',1,0,0])
+  assert.equal(p.s.bars,Infinity)
+  assert.deepEqual(p.s.rows.map(r=>r.number),[1,2,3,4])
+  assert.deepEqual(visible(p).slice(0,2),['夜唱','不散場'])
+  p.set('bars',8)
+  p.play(400)
+  p.advance(500)
+  assert.equal(p.s.total,32)
+})
+
+test('音訊依最後一拍排程停止，調速會更新停止時間，無限模式不排終點', () => {
+  const player = new LoopPlayer([],[])
+  const stops = [], fades = []
+  const gain = {cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(v,t){fades.push([v,t])}}
+  player.ctx = {currentTime:0}
+  player.voices = [{at:0,gain,src:{stop:t=>stops.push(t)}}]
+  const p = newSession()
+  startOnFirstBar(p)
+  player.plan(p.transitions(),0,p.endTime())
+  near(stops[0],64*60/90)
+  p.set('bpm',75)
+  player.load = () => {}
+  player.start = change => player.voices.push({...change,gain,src:{stop:t=>stops.push(t)}})
+  player.plan(p.transitions(),.1,p.endTime())
+  assert.deepEqual(stops.slice(1),[p.endTime(),p.endTime()])
+  assert.deepEqual(fades.at(-1),[0,p.endTime()])
+  player.ctx.currentTime = p.endTime()+1
+  player.halt()
+  assert.equal(stops.length,3)
+  assert.equal(player.voices.length,0)
+  player.start({at:60})
+  player.plan([],60,Infinity)
+  assert.equal(stops.length,3)
+})
+
 test('三種速度均在第 4 拍結束才換詞，第一句後保持四列，第二句後上移兩列', () => {
   for (const bpm of [75,90,110]) {
-    const p = newSession(), start = 5.42, step = 60 / bpm
+    const p = newSession(Infinity), start = 5.42, step = 60 / bpm
     p.set('bpm', bpm)
-    p.play(start)
+    startOnFirstBar(p,start)
     for (let i = 0; i < 80; i++) {
       const end = start + (i+1)*4*step
       const rows = visible(p)
@@ -124,17 +455,18 @@ test('六句跨兩次捲動維持組別與編號，切換主題到下一組生�
   const p = createPractice(cat, () => .99)
   const labels = () => p.s.rows.map(r => [r.group, r.number])
   assert.deepEqual(labels(), [[0,1],[0,2],[0,3],[0,4]])
-  p.play(0)
+  startOnFirstBar(p)
   p.advance(8*60/90)
   assert.deepEqual(labels(), [[0,3],[0,4],[0,5],[0,6]])
   p.advance(16*60/90)
-  assert.deepEqual(labels(), [[0,5],[0,6],[1,1],[1,2]])
+  assert.deepEqual(labels(), [[0,5],[0,6],[1,7],[1,8]])
   const previous = p.s.words
   p.setThemes(['kids'])
   assert.deepEqual(p.s.words, previous)
   const preview = visible(p).slice(2)
   p.advance(24*60/90)
   assert.deepEqual(visible(p).slice(0,2), preview)
+  assert.deepEqual(p.s.rows.map(r => r.number), [7,8,9,10])
   const kids = new Set(themeWords(cat, ['kids']))
   assert.ok(p.s.words.every(w => kids.has(w)))
   assert.notEqual(p.s.words[0].single, previous[0].single)
@@ -143,29 +475,87 @@ test('六句跨兩次捲動維持組別與編號，切換主題到下一組生�
   assert.throws(() => p.set('bars',4), /無效/)
 })
 
-test('詞庫主題的 15 種非空組合均可持續出題，複選只用原詞庫聯集', () => {
+test('預覽各列使用所屬組的模式與韻腳，暫停和跨組後仍與預告相同', () => {
+  const p = newSession(Infinity)
+  const {s} = p
+  const transitions = new Set()
+  startOnFirstBar(p)
+  for (let i = 0; i < 100; i++) {
+    const preview = s.rows.slice(2)
+    const mode = s.mode
+    for (const row of s.rows) {
+      assert.equal(row.rhymeKey, row.word[row.mode])
+      if (row.group === s.group) assert.equal(row.mode, s.mode)
+    }
+    const pauseAt = s.next + 6.5 * 60 / s.bpm
+    p.pause(pauseAt)
+    near(s.frozen, .5)
+    assert.equal(s.mode, mode)
+    assert.deepEqual(s.rows.slice(2), preview)
+    p.play(pauseAt + 10)
+    p.advance(s.next)
+    assert.deepEqual(s.rows.slice(0,2), preview)
+    assert.equal(s.mode, preview[0].mode)
+    assert.equal(s.rhymeKey, preview[0].rhymeKey)
+    if (s.line === 0) transitions.add(mode + '-' + s.mode)
+  }
+  assert.deepEqual(transitions, new Set(['single-single','single-double','double-single','double-double']))
+})
+
+test('15 種非空主題組合各跑 1,000 組，兩模式共用歷史、末韻限制與主題聯集', () => {
   const themes = ['default','meme','diva','kids']
+  const groups = {single: 0, double: 0}
+  const words = {single: 0, double: 0}
+  const lengths = {2: 0, 4: 0, 6: 0}
   for (let mask = 1; mask < 16; mask++) {
     const names = themes.filter((_,i) => mask & (1<<i))
     const allowed = new Set(names.flatMap(name => themeWords(cat,[name])))
-    const p = createPractice(cat,randomSeed(mask))
+    const p = createPractice(cat,randomSeed(mask),Infinity)
     p.setThemes(names)
-    p.play(0)
-    const history = []
-    for (let i = 0; i < 180; i++) {
-      const w = p.s.words[p.s.line]
-      assert.ok(allowed.has(w))
-      assert.ok(!history.slice(-119).includes(w.id))
-      history.push(w.id)
-      p.advance((i+1)*4*60/90)
+    startOnFirstBar(p)
+    const lastSeen = new Map()
+    let last = null, position = 0, doubles = 0
+    for (let i = 0; i < 1000; i++) {
+      const {mode, rhymeKey, words: group} = p.s
+      assert.equal(p.s.group, i)
+      assert.equal(p.s.line, 0)
+      assert.notEqual(group[0].single, last)
+      last = group[0].single
+      if (mode === 'double') {
+        assert.equal(group.length, 2)
+        doubles++
+      } else {
+        assert.equal(mode, 'single')
+        assert.ok([2,4,6].includes(group.length))
+        lengths[group.length]++
+      }
+      groups[mode]++
+      words[mode] += group.length
+      for (const [j,w] of group.entries()) {
+        assert.equal(word(p), w.text)
+        assert.equal(w[mode], rhymeKey)
+        assert.equal(w.single, last)
+        assert.equal(p.s.mode, mode)
+        if (j % 2) assert.ok(canPair(db, mode, group[j-1], w))
+        assert.ok(allowed.has(w))
+        assert.ok(position - (lastSeen.get(w.id) ?? -Infinity) >= 120)
+        lastSeen.set(w.id, position)
+        position++
+        p.advance(p.s.next + 3 * 60 / p.s.bpm)
+        assert.equal(p.s.total, position * 4)
+      }
     }
+    assert.ok(doubles > 400 && doubles < 600, names.join(',') + ' 雙押組數 ' + doubles)
   }
+  assert.ok(Math.abs(groups.double / 15000 - DOUBLE_PROBABILITY) < .02)
+  for (const count of Object.values(lengths)) assert.ok(Math.abs(count / groups.single - 1/3) < .03)
+  console.log('混合出題統計', {groups, words, lengths})
 })
 
 test('換曲與變速競合時重算小節邊界，保留目前詞序', () => {
   const p = newSession()
   const preview = visible(p)
-  p.play(0)
+  startOnFirstBar(p)
   p.advance(.3)
   p.set('bpm',105)
   p.set('track',2)
@@ -197,27 +587,28 @@ test('換曲與變速競合時重算小節邊界，保留目前詞序', () => {
 
 test('在半拍暫停一分鐘，續播只走剩餘半拍。多次切換以最後選擇為準', () => {
   const p = newSession()
-  p.play(0)
+  const [first,second] = visible(p)
+  startOnFirstBar(p)
   p.pause(7/3)
   near(p.s.frozen,.5)
   p.advance(62)
   assert.equal(p.s.total,3)
-  assert.equal(word(p),'夜唱')
+  assert.equal(word(p),first)
   p.set('track',1)
   p.set('track',0)
   p.play(64)
   assert.deepEqual(p.transitions(),[])
   p.advance(64.333)
-  assert.equal(word(p),'夜唱')
+  assert.equal(word(p),first)
   p.advance(64+1/3)
-  assert.equal(word(p),'不散場')
+  assert.equal(word(p),second)
 })
 
 test('模擬前景 10 分鐘，畫面不等距更新仍對上音訊時鐘',()=>{
   for(const bpm of [75,90,110]){
-    const p=newSession()
+    const p=newSession(Infinity)
     p.set('bpm',bpm)
-    p.play(0)
+    startOnFirstBar(p)
     for(let i=1;i<=3000;i++){
       const t=i/5
       p.advance(t)

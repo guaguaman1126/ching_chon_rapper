@@ -19,6 +19,7 @@ export class LoopPlayer {
     this.sources=sources
     this.cache=new Map()
     this.voices=[]
+    this.stopAt=Infinity
     this.volume=.65
     this.muted=false
   }
@@ -66,15 +67,18 @@ export class LoopPlayer {
   halt(){
     const t=this.time
     for(const {src,gain,at} of this.voices){
+      if(t>=this.stopAt)continue
       gain.cancelScheduledValues(t)
       gain.setValueAtTime(at>t?0:gain.value,t)
       gain.linearRampToValueAtTime(0,t+.006)
-      src.stop(t+.007)
+      src.stop(Math.min(t+.007,this.stopAt))
     }
     this.voices=[]
+    this.stopAt=Infinity
   }
   // Only replace future automation, keeping the current playhead intact.
-  plan(changes,now){
+  plan(changes,now,stopAt=Infinity){
+    this.stopAt=stopAt
     for(const future of changes)this.load(future.track)
     const active=this.voices.filter(v=>v.at<=now).at(-1)??this.voices[0]
     for(const v of this.voices)if(v!==active)v.src.stop()
@@ -86,6 +90,13 @@ export class LoopPlayer {
       old.gain.setValueAtTime(1,Math.max(now,change.at-.004))
       old.gain.linearRampToValueAtTime(0,change.at)
       this.start(change)
+    }
+    // Stop on the audio clock even if the last animation frame arrives late.
+    if(Number.isFinite(stopAt)){
+      const {gain}=this.voices.at(-1)
+      gain.setValueAtTime(1,Math.max(now,stopAt-.004))
+      gain.linearRampToValueAtTime(0,stopAt)
+      for(const {src} of this.voices)src.stop(stopAt)
     }
   }
   retire(now){

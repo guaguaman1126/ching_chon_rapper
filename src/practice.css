@@ -91,6 +91,7 @@ nav button svg { width: 20px; height: 20px }
 #rhyme { font-size: 14px; color: var(--accent) }
 .spotlight { gap: 2.42cqw }
 #word { color: var(--chalk); font-size: min(21.21cqw, 80px); font-weight: 700; line-height: 1.18; white-space: nowrap }
+#word[data-count="1"] { min-width: 2em; text-align: center; color: var(--accent) }
 #word[data-count="3"] { font-size: min(17.27cqw, 65px) }
 #word[data-count="4"] { font-size: min(13cqw, 50px) }
 em { color: var(--accent); font-style: normal }
@@ -100,7 +101,7 @@ em { color: var(--accent); font-style: normal }
 .measure {
   display: grid;
   align-items: center;
-  grid-template-columns: 28px repeat(3, minmax(0, 1fr)) minmax(88px, 36%);
+  grid-template-columns: var(--bar-width, 28px) repeat(3, minmax(0, 1fr)) minmax(88px, 36%);
   gap: 4px;
   padding: 0 4px;
   text-align: center;
@@ -119,12 +120,15 @@ em { color: var(--accent); font-style: normal }
   transition: background-color .15s ease-in-out, box-shadow .15s ease-in-out;
 }
 .line.on { background: #315e50; box-shadow: inset 0 0 0 1.6px var(--accent) }
-.line span:not(:first-child) { display: grid; height: 100%; place-items: center; border-radius: 8px }
+.line span:not(:first-child) { display: flex; height: 100%; align-items: center; justify-content: center; border-radius: 8px }
 .pulse { background: #365f53; box-shadow: inset 0 0 0 .8px #4b7768 }
 .on .pulse { background: #416d5f }
 .pulse::after { content: ""; border-radius: 50%; background: #a3bfb0; width: 6px; height: 6px }
-.target { color: var(--hit); background: var(--tile); box-shadow: inset 0 0 0 1px var(--edge); font-size: min(5.76cqw, 22px) }
+.target { color: var(--ink); background: var(--tile); box-shadow: inset 0 0 0 1px var(--edge); font-size: min(5.76cqw, 22px) }
+.target em { color: var(--hit) }
 .line .hit { background: var(--hit); color: var(--chalk); box-shadow: none }
+.target.hit { color: var(--tile) }
+.target.hit em { color: var(--chalk) }
 .pulse.hit::after { width: 12px; height: 12px; background: var(--chalk) }
 #notice { min-height: 33px; display: grid; place-items: center; text-align: center }
 .tray { height: 20px; background: #a28c71; gap: 8px; padding-right: 10px; justify-content: flex-end }
@@ -133,17 +137,27 @@ em { color: var(--accent); font-style: normal }
 .tray i:nth-child(3) { background: #ffb9af }
 .tray i:last-child { width: 37px; height: 10px; background: #675847; border: 1px solid #b6a38c }
 .controls { display: grid; gap: 10px; margin-top: 12px }
-#theme, #choose, #mute, .speed {
+.practice-options { display: grid; grid-template-columns: minmax(0, 1fr) 116px; gap: 8px }
+#theme, #choose, #mute, .speed, #lengthSelect, #endPractice {
   background: #fffdf7;
   border: 1px solid var(--line);
   border-radius: 12px;
   height: 44px;
 }
 #theme, #choose { padding: 0 12px; gap: 8px }
-#theme { font-weight: 700; font-size: 15px }
-#themeTitle { font-size: 12px; font-weight: 400; color: var(--soft); margin-left: auto }
+#theme { font-weight: 700; font-size: 15px; white-space: nowrap; padding: 0 9px; gap: 6px }
+#themeTitle { font-size: 12px; font-weight: 400; color: var(--soft); margin-left: auto; overflow: hidden; text-overflow: ellipsis }
 .note { color: var(--blue) }
 svg.down { width: 14px; height: 14px; color: var(--soft) }
+#practiceLength { position: relative }
+#practiceLength svg { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none }
+#practiceLength .note { left: 9px; width: 19px; height: 19px }
+#practiceLength .down { right: 8px }
+#lengthSelect, #endPractice { font: inherit; font-size: 14px; font-weight: 700; cursor: pointer }
+#lengthSelect { appearance: none; color: var(--ink); width: 100%; padding: 0 22px 0 33px }
+#lengthSelect:disabled { cursor: default; opacity: 1; color: var(--soft) }
+#practiceLength:has(:disabled) .down { display: none }
+#endPractice { color: var(--blue) }
 .sounds { gap: 8px }
 #choose { flex: 1; justify-content: space-between }
 #choose span:last-child { color: var(--soft); font-size: 13px; display: flex; align-items: center; gap: 5px }
@@ -266,8 +280,14 @@ form .primary { width: 75px; height: 40px; border-radius: 10px; font-size: 14px;
   .spectrum { height: 58px }
   #word[data-count="3"] { font-size: min(17.27cqw, 52px) }
 }
+@media (max-width: 374px) {
+  #theme { padding-inline: 7px; gap: 4px; font-size: 14px }
+}
 @media (max-width: 359px) {
   .app { padding-inline: 10px }
+  .practice-options { grid-template-columns: minmax(0, 1fr) 90px }
+  #practiceLength .note { display: none }
+  #lengthSelect { padding-left: 8px }
   .speed { font-size: 16px }
   .speed button { width: 34px }
   dialog, #themes { padding-inline: 14px }
