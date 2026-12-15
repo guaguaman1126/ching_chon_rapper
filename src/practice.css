@@ -108,7 +108,7 @@ em { color: var(--accent); font-style: normal }
 }
 .head { font-size: 13px; height: 22px; margin-bottom: 3px }
 .head span:first-child, #notice { font-size: 12px }
-#lines { overflow: hidden; contain: size }
+#lines { overflow: hidden; contain: size; margin-bottom: 8px }
 /* ponytail: size the two-row slide from the same four slots, even with six rows in flight. */
 #lines > div {
   height: 100%;
@@ -292,8 +292,8 @@ form .primary { width: 75px; height: 40px; border-radius: 10px; font-size: 14px;
   .app {
     display: grid;
     grid-template-rows: auto 1fr;
+    /* ponytail: stable large viewport; native scrolling reveals the controls. */
     min-height: 100vh;
-    min-height: 100dvh;
     padding-top: max(6px, env(safe-area-inset-top));
   }
   header { height: clamp(50px, 20vw - 14px, 77px) }
@@ -307,14 +307,6 @@ form .primary { width: 75px; height: 40px; border-radius: 10px; font-size: 14px;
   .line { padding-block: 4px }
   .controls { gap: 8px; margin-top: 8px }
   .speed, #play { height: clamp(48px, 14vw, 62px) }
-}
-/* ponytail: keep the document scrollable across the native toolbar's travel,
-   while the app fills the current viewport; no scripted scrolling. */
-@supports (height: 100lvh) and (height: 100svh) {
-  @media (max-width: 599px) and (pointer: coarse) and (display-mode: browser) {
-    body { min-height: calc(100lvh + var(--toolbar-travel, 100lvh - 100svh)) }
-    .app { position: sticky; top: 0 }
-  }
 }
 @media (max-width: 374px) {
   #theme { padding-inline: 7px; gap: 4px; font-size: 14px }

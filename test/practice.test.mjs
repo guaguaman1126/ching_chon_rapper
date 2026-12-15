@@ -651,13 +651,15 @@ test('查詞支援單字、非詞庫短語與多音字。錯誤查詢不傳回�
   for(const query of ['', 'abc',' '])assert.ok(lookup(query,'single').error)
 })
 
-test('手機瀏覽器保留原生文件捲動空間、動態高度與安全區，建置產物同步', () => {
+test('手機主畫面固定 100vh、自然捲動、四列下方留白與安全區，建置產物同步', () => {
   const css = read('src/practice.css')
   const page = read('dist/index.html')
   assert.ok(page.includes(css.trim()))
-  assert.match(css, /min-height:\s*100dvh/)
-  assert.match(css, /@media \(max-width: 599px\) and \(pointer: coarse\) and \(display-mode: browser\)/)
-  assert.match(css, /body\s*\{\s*min-height:\s*calc\(100lvh \+ var\(--toolbar-travel, 100lvh - 100svh\)\)/)
-  assert.match(css, /\.app\s*\{\s*position:\s*sticky;\s*top:\s*0/)
+  const mobile = css.split('@media (max-width: 599px)')[1]
+  assert.match(mobile, /\.app\s*\{[^}]*min-height:\s*100vh;/)
+  assert.doesNotMatch(mobile, /100dvh|position:\s*sticky/)
+  assert.doesNotMatch(css, /--toolbar-travel/)
+  assert.match(css, /#lines\s*\{[^}]*overflow:\s*hidden;[^}]*margin-bottom:\s*8px/)
+  assert.match(css, /dialog\s*\{[^}]*max-height:\s*calc\(100dvh/)
   assert.match(css, /env\(safe-area-inset-bottom\)/)
 })
