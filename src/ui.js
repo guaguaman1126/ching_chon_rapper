@@ -35,7 +35,7 @@ function message() {
   const pending = []
   if (s.target.bpm !== s.bpm && s.total + 1 < s.bars * 4) pending.push('下拍 ' + s.target.bpm + ' BPM')
   if (s.target.track !== s.track && s.bar < s.bars) pending.push('下小節切換〈' + tracks[s.target.track].name + '〉')
-  $('notice').textContent = feedback || pending.join('，') || '跟著拍點接詞，把亮色的字放在第 4 拍。'
+  $('notice').textContent = feedback || pending.join('，')
 }
 
 const queue = make('div')
