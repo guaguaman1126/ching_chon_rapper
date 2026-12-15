@@ -8,7 +8,7 @@ const {s} = session
 const search = createLookup(cat, readingKeys, ruleTable)
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
 const now = () => player.ctx && !quiet ? player.time : performance.now() / 1000
-let raf = 0, lastBeat = -1, starting = false, quiet = false, feedback = ''
+let raf = 0, lastBeat = -1, starting = false, quiet = false, feedback = '', fullscreenFeedback = ''
 const groupName = group => group % 2 === 0 ? 'A' : 'B'
 const bars = []
 const heights = [5, 5, 5, 9, 17, 14, 11, 26, 41, 28, 19, 39, 48, 26, 17, 29]
@@ -29,14 +29,40 @@ function pressed(root, attr, value) {
 }
 function message() {
   if (s.status === 'finished') {
-    $('notice').textContent = '已完成 ' + s.bars + ' 小節，共 ' + s.total + ' 拍。'
+    $('notice').textContent = ['已完成 ' + s.bars + ' 小節，共 ' + s.total + ' 拍。', fullscreenFeedback].filter(Boolean).join(' ')
     return
   }
   const pending = []
   if (s.target.bpm !== s.bpm && s.total + 1 < s.bars * 4) pending.push('下拍 ' + s.target.bpm + ' BPM')
   if (s.target.track !== s.track && s.bar < s.bars) pending.push('下小節切換〈' + tracks[s.target.track].name + '〉')
-  $('notice').textContent = feedback || pending.join('，')
+  $('notice').textContent = [feedback || pending.join('，'), fullscreenFeedback].filter(Boolean).join(' ')
 }
+
+function setupFullscreen() {
+  const button = $('fullscreen')
+  if (!document.fullscreenEnabled || !document.documentElement.requestFullscreen || !document.exitFullscreen) return
+  button.hidden = false
+  const sync = () => {
+    const active = Boolean(document.fullscreenElement)
+    button.setAttribute('aria-pressed', String(active))
+    button.title = active ? '退出全螢幕' : '進入全螢幕'
+    icon(button, active ? 'exit-fullscreen' : 'fullscreen')
+    fullscreenFeedback = ''
+    message()
+  }
+  document.addEventListener('fullscreenchange', sync)
+  sync()
+  button.onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      fullscreenFeedback = '無法切換全螢幕，可繼續使用一般瀏覽模式。'
+      message()
+    }
+  }
+}
+setupFullscreen()
 
 const queue = make('div')
 $('lines').append(queue)
@@ -261,7 +287,7 @@ window.addEventListener('blur',endHold)
 document.addEventListener('visibilitychange',()=>{if(document.hidden){endHold();pause()}})
 window.addEventListener('pagehide',pause)
 document.addEventListener('keydown',e=>{
-  if(document.querySelector('dialog[open]')||e.target.matches('input,select,#endPractice')||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
+  if(document.querySelector('dialog[open]')||e.target.matches('input,select,#endPractice,#fullscreen')||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggle()}
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();bpm(s.target.bpm+(e.code==='ArrowLeft'?-1:1))}
 })

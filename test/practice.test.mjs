@@ -659,7 +659,56 @@ test('手機主畫面固定 100vh、自然捲動、四列下方留白與安全�
   assert.match(mobile, /\.app\s*\{[^}]*min-height:\s*100vh;/)
   assert.doesNotMatch(mobile, /100dvh|position:\s*sticky/)
   assert.doesNotMatch(css, /--toolbar-travel/)
-  assert.match(css, /#lines\s*\{[^}]*overflow:\s*hidden;[^}]*margin-bottom:\s*8px/)
+  assert.match(css, /#lines\s*\{[^}]*overflow:\s*hidden;\s*overflow:\s*clip;[^}]*margin-bottom:\s*8px/)
   assert.match(css, /dialog\s*\{[^}]*max-height:\s*calc\(100dvh/)
   assert.match(css, /env\(safe-area-inset-bottom\)/)
+  assert.match(mobile, /env\(safe-area-max-inset-bottom, env\(safe-area-inset-bottom, 0px\)\)/)
+  assert.match(mobile, /env\(safe-area-max-inset-top, env\(safe-area-inset-top, 0px\)\)/)
+})
+
+test('全螢幕僅在支援時顯示，切換、系統退出與拒絕請求皆維持正確狀態', async () => {
+  const ui = read('src/ui.js')
+  const start = ui.indexOf('function setupFullscreen() {')
+  const end = ui.indexOf("const queue = make('div')", start)
+  assert.ok(start >= 0 && end > start)
+  const code = new Script(ui.slice(start, end))
+  const page = read('dist/index.html')
+  assert.match(page, /id="fullscreen"[^>]*aria-pressed="false"[^>]*hidden/)
+  assert.match(ui, /e.target.matches\('input,select,#endPractice,#fullscreen'\)/)
+  for (const supported of [false, true]) {
+    const button = {hidden: true, setAttribute(key, value) { this[key] = value }}
+    let change, requests = 0, exits = 0, rejected = false
+    const doc = {fullscreenEnabled: supported, fullscreenElement: null,
+      documentElement: {async requestFullscreen() {
+        requests++
+        if (rejected) throw Error('denied')
+        doc.fullscreenElement = doc.documentElement; change()
+      }},
+      async exitFullscreen() { exits++; doc.fullscreenElement = null; change() },
+      addEventListener(name, fn) { assert.equal(name, 'fullscreenchange'); change = fn }
+    }
+    const ctx = {document: doc, $: () => button, icon: (_, value) => { button.icon = value }, fullscreenFeedback: '', message() {}}
+    code.runInNewContext(ctx)
+    assert.equal(button.hidden, !supported)
+    if (!supported) { assert.equal(button.onclick, undefined); continue }
+    assert.equal(requests, 0)
+    assert.equal(button['aria-pressed'], 'false')
+    await button.onclick()
+    assert.equal(button['aria-pressed'], 'true')
+    assert.equal(button.icon, 'exit-fullscreen')
+    await button.onclick()
+    assert.equal(exits, 1)
+    assert.equal(button['aria-pressed'], 'false')
+    await button.onclick()
+    doc.fullscreenElement = null; change()
+    assert.equal(button.icon, 'fullscreen')
+    rejected = true
+    await button.onclick()
+    assert.match(ctx.fullscreenFeedback, /無法切換全螢幕/)
+    assert.equal(button['aria-pressed'], 'false')
+    rejected = false
+    await button.onclick()
+    assert.equal(ctx.fullscreenFeedback, '')
+    assert.equal(button['aria-pressed'], 'true')
+  }
 })
