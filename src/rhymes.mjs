@@ -4,7 +4,7 @@ import {canPair, norm} from './core.mjs'
 export const DOUBLE_PROBABILITY = 0.5
 const MAX_SINGLE_PAIRS = 2
 
-// Each theme is a view of the existing tags. Keep the opening examples in the default set.
+// Each theme is a view of the existing tags. Preserve existing default theme membership.
 const themeTags = {
   default: ['生活', '口語', '饒舌', '街景'],
   meme: ['社群', '口語'],
@@ -13,8 +13,7 @@ const themeTags = {
 }
 const kidExclusions = new Set(['啤酒', '餓死', '趕死線', '翹課', '一路翹課', '夜衝', '通宵', '熬夜'])
 export const practiceDefaults = {
-  themes: Object.keys(themeTags),
-  opening: [['夜唱', '不散場'], ['限動', '失控'], ['開麥', '不用彩排'], ['下班', '吃大餐']]
+  themes: Object.keys(themeTags)
 }
 
 export function themeWords(cat, themes) {
@@ -126,7 +125,7 @@ function candidates(cat, themes) {
 }
 
 export function createRhymeDeck(cat, {
-  random = Math.random, limit = Infinity, themes, opening = [], doubleProbability = DOUBLE_PROBABILITY
+  random = Math.random, limit = Infinity, themes, doubleProbability = DOUBLE_PROBABILITY
 } = {}) {
   if (limit !== Infinity && (!Number.isSafeInteger(limit) || limit < 0 || limit % 2)) {
     throw Error('固定題數必須是非負偶數')
@@ -138,7 +137,6 @@ export function createRhymeDeck(cat, {
   let previous = null
   let history = []
   let preview = null
-  let groupIndex = 0
   let available = candidates(cat, themes)
   const pick = list => list[Math.floor(random() * list.length)]
 
@@ -161,7 +159,7 @@ export function createRhymeDeck(cat, {
     return pools
   }
 
-  // A double or opening pair may consume two rare suffixes. Recheck the actual
+  // A double pair may consume two rare suffixes. Recheck the actual
   // remaining capacity instead of subtracting one from the best single matching.
   function afterPair(pool, pair) {
     return measure(pool.group.filter(word => !pair.includes(word)))
@@ -172,7 +170,7 @@ export function createRhymeDeck(cat, {
     return pairs.slice(0, count).flat()
   }
 
-  function drawSingle(pools, example) {
+  function drawSingle(pools) {
     const options = []
     for (let count = 1; count <= Math.min(MAX_SINGLE_PAIRS, remaining); count++) {
       const eligible = pools.filter(pool => pool.key !== previous && pool.capacity >= count &&
@@ -181,26 +179,15 @@ export function createRhymeDeck(cat, {
     }
     if (!options.length) return null
     const {count, eligible} = pick(options)
-    if (example && canPair(cat.db, 'single', ...example)) {
-      const pool = eligible.find(pool => pool.key === example[0].single)
-      if (pool) {
-        const extras = afterPair(pool, example)
-        const left = extras.capacity - (count - 1)
-        if (left >= 0 && canFinish(pools, pool, count, remaining, left)) {
-          return example.concat(takePairs(extras, count - 1))
-        }
-      }
-    }
     return takePairs(pick(eligible), count)
   }
 
-  function drawDouble(recent, pools, example) {
+  function drawDouble(recent, pools) {
     function fits(pair) {
       if (remaining === Infinity || remaining === 1) return true
       const pool = pools.find(pool => pool.key === pair[0].single)
       return pool && canFinish(pools, pool, 1, remaining, afterPair(pool, pair).capacity)
     }
-    if (example && canPair(cat.db, 'double', ...example) && fits(example)) return example
     const pairs = available.doubles.filter(([a, b]) =>
       a.single !== previous && !recent.has(a.id) && !recent.has(b.id))
     while (pairs.length) {
@@ -215,15 +202,12 @@ export function createRhymeDeck(cat, {
     if (!remaining) return null
     const preferDouble = random() < doubleProbability
     const recent = new Set(history)
-    const preset = opening[groupIndex]?.map(text => cat.byText.get(text))
-    const example = preset?.length === 2 && preset.every(word => available.allowed.has(word) &&
-      word.single !== previous && !recent.has(word.id)) ? preset : null
     // Any legal double is also a legal single. Finite levels therefore only
     // need the capacity by final syllable to prove a completion exists.
     let pools = remaining === Infinity ? null : singlePools(recent)
     for (const mode of preferDouble ? ['double', 'single'] : ['single', 'double']) {
       if (mode === 'single') pools ??= singlePools(recent)
-      const words = mode === 'double' ? drawDouble(recent, pools, example) : drawSingle(pools, example)
+      const words = mode === 'double' ? drawDouble(recent, pools) : drawSingle(pools)
       if (words) return {mode, rhymeKey: words[0][mode], words}
     }
     throw Error('可配對的末韻不足，請調整詞庫或題數')
@@ -243,7 +227,6 @@ export function createRhymeDeck(cat, {
     remaining -= group.length / 2
     history.push(...group.map(w => w.id))
     if (limit === Infinity) history = history.slice(-119)
-    groupIndex++
     preview = null
     return group
   }

@@ -3,7 +3,7 @@ const make=(tag,value,cls)=>{const n=document.createElement(tag);if(value!=null)
 function icon(n,name){n.querySelector('use').setAttribute('href','#i-'+name)}
 const cat=catalog(data)
 const player=new LoopPlayer(tracks,clips)
-const session = createPractice(cat)
+const session = createPractice(cat, undefined, undefined, tracks)
 const {s} = session
 const search = createLookup(cat, readingKeys, ruleTable)
 const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -34,7 +34,6 @@ function message() {
   }
   const pending = []
   if (s.target.bpm !== s.bpm && s.total + 1 < s.bars * 4) pending.push('下拍 ' + s.target.bpm + ' BPM')
-  if (s.target.track !== s.track && s.bar < s.bars) pending.push('下小節切換〈' + tracks[s.target.track].name + '〉')
   $('notice').textContent = [feedback || pending.join('，'), fullscreenFeedback].filter(Boolean).join(' ')
 }
 
@@ -154,7 +153,8 @@ function draw() {
   pressed('tracks', 'track', s.target.track)
   $('trackTitle').textContent = tracks[s.track].name
   $('bpm').textContent = s.target.bpm + ' BPM'
-  $('minus').disabled = s.target.bpm <= 75
+  $('choose').disabled = starting || (!idle && !finished)
+  $('minus').disabled = s.target.bpm <= 70
   $('plus').disabled = s.target.bpm >= 110
   $('lengthSelect').value = String(s.bars)
   $('lengthSelect').disabled = !idle && !finished
@@ -197,6 +197,7 @@ async function toggle(){
   if(s.status==='running'){pause();return}
   feedback=''
   starting=true
+  $('choose').disabled=true
   try{
     try{
       await Promise.race([player.enable(),new Promise((_,reject)=>setTimeout(()=>reject(Error('音訊啟動逾時')),1800))])
@@ -222,9 +223,10 @@ async function toggle(){
     feedback='無法開始練習，請重新載入。'
     message()
     console.error(err)
-  }finally{starting=false}
+  }finally{starting=false;draw()}
 }
 function setOption(key,value){
+  if(key==='track'&&(starting||!['idle','finished'].includes(s.status)))return
   if(key==='track'&&player.ctx&&!quiet){
     try{player.load(value)}catch{feedback='這首音檔讀取失敗，請改選其他曲目。';message();return}
   }
@@ -245,7 +247,7 @@ $('endPractice').onclick=()=>{
 }
 
 function bpm(value) {
-  const n = Math.max(75, Math.min(110, value))
+  const n = Math.max(70, Math.min(110, value))
   if (n !== s.target.bpm) setOption('bpm', n)
 }
 
@@ -310,7 +312,7 @@ for(const d of document.querySelectorAll('dialog')){
     if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)d.close()
   }}
 }
-$('choose').onclick=()=>$('songs').showModal()
+$('choose').onclick=()=>{if(!$('choose').disabled)$('songs').showModal()}
 $('source').textContent='試用詞庫收錄 '+data.words.length.toLocaleString('en-US')+' 個繁體中文詞條。'
 $('help').onclick=()=>{pause();$('guide').showModal()}
 tracks.forEach((tr,i)=>{
@@ -318,7 +320,7 @@ tracks.forEach((tr,i)=>{
   button.dataset.track=i
   description.append(make('strong',tr.name),make('small',tr.style+' · '+tr.bpm+' BPM'))
   const check=$('mute').querySelector('svg').cloneNode(true)
-  button.append(make('i',['☾','♫','◎','•••'][i],'art '+tr.id),description,check)
+  button.append(make('i',({moon:'☾',prelude:'♫',carmen:'◎',click:'•••'}[tr.id] ?? '♫'),'art '+tr.id),description,check)
   icon(button,'check')
   button.onclick=()=>{setOption('track',i);$('songs').close()}
   $('tracks').append(button)

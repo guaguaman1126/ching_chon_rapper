@@ -1,9 +1,12 @@
+import {readFileSync as readTrackFile} from 'node:fs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Script} from 'node:vm'
 import {catalog,canPair,compile,diffPairs,finalOf,modes,pairId,parseTSV,randomSeed} from '../src/core.mjs'
 import {createSampler} from '../src/review.mjs'
-import {createPractice} from '../src/session.mjs'
+import {createPractice as makePractice} from '../src/session.mjs'
+const trackList = JSON.parse(readTrackFile(new URL('../data/tracks.json', import.meta.url)))
+const createPractice = (cat, random, bars) => makePractice(cat, random, bars, trackList)
 import {db,config,rows,read,forGame} from '../tools/io.mjs'
 
 const cat=catalog(db)

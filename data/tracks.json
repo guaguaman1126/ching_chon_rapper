@@ -1,27 +1,80 @@
 [
   {
-    "id":"moon", "name":"月光", "style":"低音貝斯 · 三連音", "bpm":90, "bars":2,
-    "composer":"貝多芬", "source":"第 14 號鋼琴奏鳴曲 Op. 27 No. 2，第 1 樂章",
-    "edition":"Gio. Cappi e Comp.，1802 年首版，版號 879",
-    "url":"https://imslp.org/wiki/Moonlight_sonata",
-    "use":"取開頭兩小節的低音八度及右手三連音，改用合成貝斯、柔音鍵盤與鼓組，四分音符作為練習拍。"
+    "id": "moon",
+    "name": "月光",
+    "style": "低音貝斯 · 三連音",
+    "bpm": 90,
+    "bars": 2,
+    "composer": "貝多芬",
+    "source": "第 14 號鋼琴奏鳴曲 Op. 27 No. 2，第 1 樂章",
+    "edition": "Gio. Cappi e Comp.，1802 年首版，版號 879",
+    "url": "https://imslp.org/wiki/Moonlight_sonata",
+    "use": "取開頭兩小節的低音八度及右手三連音，改用合成貝斯、柔音鍵盤與鼓組，四分音符作為練習拍。",
+    "file": "audio/moon.wav"
   },
   {
-    "id":"prelude", "name":"前奏曲", "style":"電鋼琴 · 輕搖擺", "bpm":90, "bars":4,
-    "composer":"巴哈", "source":"平均律鍵盤曲集第一卷，C 大調前奏曲 BWV 846",
-    "edition":"Franz Kroll 編，Bach-Gesellschaft 第 14 卷，1866 年，第 1 頁",
-    "url":"https://imslp.org/wiki/Prelude_and_Fugue_in_C_major%2C_BWV_846_%28Bach%2C_Johann_Sebastian%29",
-    "use":"取前四小節分解和弦，移低八度，以電鋼琴和低音分配音符，鼓組強調原譜部分音點並加入輕微搖擺。"
+    "id": "prelude",
+    "name": "前奏曲",
+    "style": "電鋼琴 · 輕搖擺",
+    "bpm": 90,
+    "bars": 4,
+    "composer": "巴哈",
+    "source": "平均律鍵盤曲集第一卷，C 大調前奏曲 BWV 846",
+    "edition": "Franz Kroll 編，Bach-Gesellschaft 第 14 卷，1866 年，第 1 頁",
+    "url": "https://imslp.org/wiki/Prelude_and_Fugue_in_C_major%2C_BWV_846_%28Bach%2C_Johann_Sebastian%29",
+    "use": "取前四小節分解和弦，移低八度，以電鋼琴和低音分配音符，鼓組強調原譜部分音點並加入輕微搖擺。",
+    "file": "audio/prelude.wav"
   },
   {
-    "id":"carmen", "name":"哈巴奈拉", "style":"純鼓 · 切分節奏", "bpm":90, "bars":2,
-    "composer":"比才", "source":"歌劇《卡門》第 1 幕第 5 曲〈哈巴奈拉〉",
-    "edition":"Choudens Père et Fils，1875 年聲樂譜首版，版號 A.C. 3082",
-    "url":"https://imslp.org/wiki/Carmen_%28Bizet%2C_Georges%29",
-    "use":"節選開場的低音固定節奏，將附點八分音符、十六分音符和兩個八分音符分配給鼓組。兩個 2/4 小節合為一個 4/4 小節。"
+    "id": "carmen",
+    "name": "哈巴奈拉",
+    "style": "純鼓 · 切分節奏",
+    "bpm": 90,
+    "bars": 2,
+    "composer": "比才",
+    "source": "歌劇《卡門》第 1 幕第 5 曲〈哈巴奈拉〉",
+    "edition": "Choudens Père et Fils，1875 年聲樂譜首版，版號 A.C. 3082",
+    "url": "https://imslp.org/wiki/Carmen_%28Bizet%2C_Georges%29",
+    "use": "節選開場的低音固定節奏，將附點八分音符、十六分音符和兩個八分音符分配給鼓組。兩個 2/4 小節合為一個 4/4 小節。",
+    "file": "audio/carmen.wav"
   },
   {
-    "id":"click", "name":"節拍器", "style":"四拍提示", "bpm":90, "bars":1,
-    "composer":"", "source":"練習用節拍器", "edition":"", "url":"","use":"等間距短促提示聲，第一拍較強。"
+    "id": "click",
+    "name": "節拍器",
+    "style": "四拍提示",
+    "bpm": 90,
+    "bars": 1,
+    "composer": "",
+    "source": "練習用節拍器",
+    "edition": "",
+    "url": "",
+    "use": "等間距短促提示聲，第一拍較強。",
+    "file": "audio/click.wav"
+  },
+  {
+    "id": "loop37",
+    "name": "Loop37",
+    "style": "Hip-Hop",
+    "bpm": 90,
+    "bars": 4,
+    "composer": "Zajo",
+    "source": "104299__zajo__loop37-01.wav",
+    "edition": "CC0 1.0",
+    "url": "https://freesound.org/people/Zajo/sounds/104299/",
+    "use": "Converted to mono PCM; 4-bar loop.",
+    "file": "audio/loop37.wav"
+  },
+  {
+    "id": "lofi72",
+    "name": "Lo-fi Hip Hop",
+    "style": "Lo-fi Hip-Hop",
+    "bpm": 72,
+    "bars": 4,
+    "composer": "sample.cloud",
+    "source": "lo-fi-hip-hop-full_001_72bpm.wav",
+    "edition": "CC0 1.0",
+    "url": "https://sample.cloud/packs/lo-fi-hip-hop-full-loops",
+    "use": "Converted to mono PCM; 4-bar loop.",
+    "file": "audio/lofi72.wav"
   }
 ]

@@ -167,6 +167,7 @@ svg.down { width: 14px; height: 14px; color: var(--soft) }
 #endPractice { color: var(--blue) }
 .sounds { gap: 8px }
 #choose { flex: 1; justify-content: space-between }
+#choose:disabled .down { visibility: hidden }
 #choose span:last-child { color: var(--soft); font-size: 13px; display: flex; align-items: center; gap: 5px }
 #mute { width: 46px; color: var(--soft) }
 .transport { gap: 10px }

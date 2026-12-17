@@ -1,10 +1,11 @@
 import {createRhymeDeck, practiceDefaults} from './rhymes.mjs'
 
-export function createPractice(cat, random = Math.random, bars = 16) {
+export function createPractice(cat, random = Math.random, bars = 16, trackList) {
+  const click = trackList.findIndex(t => t.id === 'click')
   const target = {bpm: 90, track: 0}
   const s = {
     target,
-    get audioTrack() { return this.countIn ? 3 : this.track }, // Existing four-beat metronome.
+    get audioTrack() { return this.countIn ? click : this.track }, // Existing four-beat metronome.
     get bar() { return Math.min(this.bars, Math.floor(this.total / 4) + 1) },
     get mode() { return this.words.mode },
     get rhymeKey() { return this.words.rhymeKey }
@@ -12,7 +13,7 @@ export function createPractice(cat, random = Math.random, bars = 16) {
   let deck
   function prepare(limit, themes) {
     if (![8, 16, 32, Infinity].includes(limit)) throw Error('無效的練習長度')
-    const nextDeck = createRhymeDeck(cat, {random, themes, opening: practiceDefaults.opening, limit})
+    const nextDeck = createRhymeDeck(cat, {random, themes, limit})
     Object.assign(s, target, {
       status: 'idle', bars: limit, themes: [...themes], words: nextDeck.next(),
       group: 0, line: 0, beat: 0, total: 0, trackBeat: 0, countIn: 0,
@@ -69,10 +70,6 @@ export function createPractice(cat, random = Math.random, bars = 16) {
         s.frozen = 0
         return
       }
-      if (s.track !== target.track) {
-        s.track = target.track
-        s.trackBeat = 0
-      }
       s.line++
       if (s.line === s.words.length) {
         s.words = deck.next()
@@ -107,9 +104,13 @@ export function createPractice(cat, random = Math.random, bars = 16) {
       if (s.bars !== value) prepare(value, s.themes)
       return
     }
-    const valid = key === 'bpm' ? value >= 75 && value <= 110 :
-      key === 'track' && value >= 0 && value <= 3
+    const valid = key === 'bpm' ? value >= 70 && value <= 110 :
+      key === 'track' && value >= 0 && value < trackList.length
     if (!Number.isInteger(value) || !valid) throw Error('無效的練習設定')
+    if (key === 'track') {
+      if (!ready) throw Error('請在開場前或結束本場後換曲')
+      target.bpm = s.bpm = trackList[value].bpm
+    }
     target[key] = value
     if (ready) s[key] = value
   }
@@ -127,11 +128,11 @@ export function createPractice(cat, random = Math.random, bars = 16) {
     return s.next + (s.countIn + s.bars * 4 - s.total - 1) * 60 / target.bpm
   }
 
-  // A simultaneous bar and tempo change needs just one onset at the new tempo.
+  // Count-in handoff and tempo changes share the audio clock.
   function transitions() {
     if (s.status !== 'running' || s.total + 1 >= s.bars * 4) return []
     const plan = []
-    const swap = s.audioTrack !== target.track && s.bar < s.bars
+    const swap = s.countIn > 0 && s.audioTrack !== target.track
     if (s.bpm !== target.bpm && !(swap && s.beat === 3)) {
       plan.push({at: s.next, track: s.audioTrack, bpm: target.bpm, offset: s.trackBeat + 1})
     }

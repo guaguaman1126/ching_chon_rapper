@@ -138,5 +138,6 @@ function render(score){
   return out
 }
 mkdirSync(new URL('dist/audio/',root),{recursive:true})
-for(const score of scores)writeFileSync(new URL('dist/audio/'+score.id+'.wav',root),render(score))
+// Optional regeneration only; normal builds use the checked-in audio.
+for(const score of scores.filter(s=>['moon','prelude','carmen','click'].includes(s.id)))writeFileSync(new URL('dist/audio/'+score.id+'.wav',root),render(score))
 
