@@ -145,7 +145,7 @@ em { color: var(--accent); font-style: normal }
 .tray i:last-child { width: 37px; height: 10px; background: #675847; border: 1px solid #b6a38c }
 .controls { display: grid; gap: 10px; margin-top: 12px }
 .practice-options { display: grid; grid-template-columns: minmax(0, 1fr) 116px; gap: 8px }
-#theme, #choose, #mute, .speed, #lengthSelect, #endPractice {
+#theme, #choose, #volumeButton, .speed, #lengthSelect, #endPractice {
   background: #fffdf7;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -165,11 +165,18 @@ svg.down { width: 14px; height: 14px; color: var(--soft) }
 #lengthSelect:disabled { cursor: default; opacity: 1; color: var(--soft) }
 #practiceLength:has(:disabled) .down { display: none }
 #endPractice { color: var(--blue) }
-.sounds { gap: 8px }
+.sounds { gap: 8px; position: relative }
+#choose { min-width: 0 }
+#trackTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#choose span:last-child { flex: none }
+#volumePanel { position: absolute; z-index: 2; right: 0; bottom: calc(100% + 8px); width: min(230px, 100%); padding: 12px; background: #fcfbf8; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 4px 12px #0003 }
+#volumePanel .volume { display: flex; flex-wrap: wrap }
+#volumePanel #level { flex: 1 1 100%; order: 1; height: 24px }
+#volumePanel #levelOut { margin-left: auto }
 #choose { flex: 1; justify-content: space-between }
 #choose:disabled .down { visibility: hidden }
 #choose span:last-child { color: var(--soft); font-size: 13px; display: flex; align-items: center; gap: 5px }
-#mute { width: 46px; color: var(--soft) }
+#volumeButton { width: 46px; color: var(--soft) }
 .transport { gap: 10px }
 .speed, #play { height: 62px; border-radius: 32px; font-weight: 700 }
 .speed { flex: 1; justify-content: space-between; font-size: 18px }
@@ -230,17 +237,16 @@ details a, #more { color: var(--blue) }
 small { display: block; font-size: 12px; color: var(--soft) }
 #themeList small { margin-top: 4px }
 #confirmThemes { height: 52px; font-weight: 700 }
-.song { height: 70px; padding: 0 12px; background: #f2f5f4; border-radius: 14px; border: 1px solid var(--line); gap: 12px; justify-content: flex-start; text-align: left }
+.song { height: 60px; padding: 0 12px; background: #f2f5f4; border-radius: 14px; border: 1px solid var(--line); gap: 12px; justify-content: flex-start; text-align: left }
 .song strong { font-size: 17px; font-weight: 400 }
 .song small { margin-top: 2px }
-.song svg { margin-left: auto; visibility: hidden }
+.song .song-check { margin-left: auto; visibility: hidden; flex: none }
 .song[aria-pressed=true] { background: #dceeff; border-color: var(--blue) }
-.song[aria-pressed=true] svg { visibility: visible }
+.song[aria-pressed=true] .song-check { visibility: visible }
 .song[aria-pressed=true] small { color: inherit }
-.art { display: grid; place-items: center; width: 44px; height: 44px; font-size: 22px; color: white; font-style: normal; border-radius: 9px; background: #587fa8 }
-.prelude { background: #65a78d }
-.carmen { background: #db7969 }
-.click { background: #516d81; font-size: 13px }
+.art { display: grid; place-items: center; width: 44px; height: 44px; flex: none; color: #28574c; border-radius: 9px; background: #e2ede5 }
+.art svg { width: 24px; height: 24px; stroke-width: 1.7 }
+#tracks { gap: 8px }
 .volume { font-size: 15px; gap: 10px }
 #level {
   appearance: none;
@@ -251,6 +257,7 @@ small { display: block; font-size: 12px; color: var(--soft) }
   background: linear-gradient(to right, #dceeff var(--volume), #ccd8d9 var(--volume)) center / 100% 5px no-repeat;
 }
 #level::-webkit-slider-thumb { appearance: none; width: 10px; height: 10px; background: var(--blue); border-radius: 50% }
+#level::-moz-range-thumb { width: 10px; height: 10px; background: var(--blue); border: 0; border-radius: 50% }
 #levelOut { font-size: 14px }
 form { height: 50px; padding: 5px 6px 5px 15px; border: 1px solid var(--line); border-radius: 14px; gap: 8px }
 #phrase { flex: 1; width: 0 }

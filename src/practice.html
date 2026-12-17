@@ -24,6 +24,12 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11" stroke-width="2.5"/></symbol>
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4M3 11V8a2 2 0 0 1 2-2h16M7 22l-4-4 4-4m14-1v3a2 2 0 0 1-2 2H3"/></symbol>
+  <symbol id="i-disc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M5 12a7 7 0 0 1 7-7m0 14a7 7 0 0 0 7-7"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 10-12h-7z"/></symbol>
+  <symbol id="i-headphones" viewBox="0 0 24 24"><path d="M3 14v-3a9 9 0 0 1 18 0v3M3 14h4v7H5a2 2 0 0 1-2-2zm18 0h-4v7h2a2 2 0 0 0 2-2z"/></symbol>
+  <symbol id="i-drum" viewBox="0 0 24 24"><path d="M5 3h14l-2 8-3 4 3 6H7l3-6-3-4zM5 6h14M9 11h6M10 15h4"/></symbol>
+  <symbol id="i-metronome" viewBox="0 0 24 24"><path d="M8 3h8l5 18H3L8 3zM12 16l5-10M9 17h6"/></symbol>
 </svg>
 <div class="app">
   <header>
@@ -69,10 +75,11 @@
       </div>
       <div class="sounds">
         <button id="choose" aria-haspopup="dialog">
-          <svg class="note"><use href="#i-wave"/></svg><span id="trackTitle">月光</span>
+          <svg class="note"><use href="#i-wave"/></svg><span id="trackTitle">Hip-Hop</span>
           <span>換曲 <svg class="down"><use href="#i-down"/></svg></span>
         </button>
-        <button id="mute" aria-label="靜音"><svg><use href="#i-on"/></svg></button>
+        <button id="volumeButton" aria-label="音量設定" aria-expanded="false" aria-controls="volumePanel"><svg aria-hidden="true"><use href="#i-on"/></svg></button>
+        <div id="volumePanel" hidden><label class="volume">音量 <input type="range" min="0" max="100" value="65" id="level" aria-label="音量"><output for="level" id="levelOut">65%</output></label></div>
       </div>
       <div class="transport">
         <div class="speed">
@@ -101,8 +108,6 @@
   <div class="dhead"><h2 id="songHeading">選擇 Beat</h2><button class="icon close" aria-label="關閉選曲"><svg><use href="#i-close"/></svg></button></div>
   <p>開場前選擇伴奏，速度自動設為原始 BPM。</p>
   <div id="tracks"></div>
-  <label class="volume">音量 <input type="range" min="0" max="100" value="65" id="level"><output for="level" id="levelOut">65%</output></label>
-  <details><summary>曲目與改編來源</summary><div id="credits"></div></details>
 </dialog>
 <dialog id="guide" aria-labelledby="guideHeading">
   <div class="dhead"><h2 id="guideHeading">怎麼即興？</h2><button class="close" aria-label="關閉玩法"><svg><use href="#i-close"/></svg></button></div>

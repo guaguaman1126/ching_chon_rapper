@@ -289,22 +289,30 @@ window.addEventListener('blur',endHold)
 document.addEventListener('visibilitychange',()=>{if(document.hidden){endHold();pause()}})
 window.addEventListener('pagehide',pause)
 document.addEventListener('keydown',e=>{
-  if(document.querySelector('dialog[open]')||e.target.matches('input,select,#endPractice,#fullscreen')||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
+  if(document.querySelector('dialog[open]')||e.target.matches('input,select,#endPractice,#fullscreen,#volumeButton')||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggle()}
   if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();bpm(s.target.bpm+(e.code==='ArrowLeft'?-1:1))}
 })
-function volume(v,muted){
-  player.level(v,muted)
-  $('level').value=muted?0:Math.round(v*100)
+function volume(v){
+  player.level(v,v===0)
+  $('level').value=Math.round(v*100)
   $('levelOut').textContent=$('level').value+'%'
   $('level').style.setProperty('--volume',$('levelOut').textContent)
-  $('mute').title=muted?'開啟聲音':'靜音'
-  $('mute').setAttribute('aria-label',$('mute').title)
-  icon($('mute'),muted?'off':'on')
+  icon($('volumeButton'),v===0?'off':'on')
 }
-$('level').oninput=e=>volume(+e.target.value/100||player.volume,+e.target.value===0)
-$('mute').onclick=()=>volume(player.volume,!player.muted)
-volume(.65,false)
+function showVolume(open){
+  $('volumePanel').hidden=!open
+  $('volumeButton').setAttribute('aria-expanded',String(open))
+}
+$('level').oninput=e=>volume(+e.target.value/100)
+$('volumeButton').onclick=()=>showVolume($('volumePanel').hidden)
+document.addEventListener('click',e=>{
+  if(!$('volumePanel').contains(e.target)&&!$('volumeButton').contains(e.target))showVolume(false)
+})
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('volumePanel').hidden){showVolume(false);$('volumeButton').focus()}
+})
+volume(.65)
 for(const d of document.querySelectorAll('dialog')){
   d.querySelectorAll('.close').forEach(b=>b.onclick=()=>d.close())
   d.onclick=e=>{if(e.target===d){
@@ -315,21 +323,20 @@ for(const d of document.querySelectorAll('dialog')){
 $('choose').onclick=()=>{if(!$('choose').disabled)$('songs').showModal()}
 $('source').textContent='試用詞庫收錄 '+data.words.length.toLocaleString('en-US')+' 個繁體中文詞條。'
 $('help').onclick=()=>{pause();$('guide').showModal()}
+const genreIcons={'Hip-Hop':'repeat','Old School Hip-Hop':'disc','Trap':'zap','Lo-fi Hip-Hop':'headphones','African Percussion':'drum','四拍提示':'metronome'}
 tracks.forEach((tr,i)=>{
-  const button=make('button',null,'song'),description=make('span')
+  const button=make('button',null,'song'),description=make('span'),art=make('span',null,'art')
   button.dataset.track=i
-  description.append(make('strong',tr.name),make('small',tr.style+' · '+tr.bpm+' BPM'))
-  const check=$('mute').querySelector('svg').cloneNode(true)
-  button.append(make('i',({moon:'☾',prelude:'♫',carmen:'◎',click:'•••'}[tr.id] ?? '♫'),'art '+tr.id),description,check)
-  icon(button,'check')
+  description.append(make('strong',tr.name),make('small',tr.bpm+' BPM'))
+  const cover=$('volumeButton').querySelector('svg').cloneNode(true)
+  icon(cover,genreIcons[tr.style])
+  art.append(cover)
+  const check=cover.cloneNode(true)
+  icon(check,'check')
+  check.classList.add('song-check')
+  button.append(art,description,check)
   button.onclick=()=>{setOption('track',i);$('songs').close()}
   $('tracks').append(button)
-  if(tr.url){
-    const a=make('a',tr.composer+'｜'+tr.source)
-    a.href=tr.url;a.target='_blank';a.rel='noopener'
-    const p=make('p');p.append(a,make('br'),tr.edition+'。'+tr.use)
-    $('credits').append(p)
-  }
 })
 
 let searchMode='single',query='',cursor=0,variant=0

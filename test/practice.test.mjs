@@ -643,12 +643,14 @@ test('內嵌音檔長度與循環點、取樣峰值、選曲來源及單檔啟�
   new Script(code)
   assert.ok(!page.includes('script src=')&&!page.includes('/*UI*/'))
   const tracks=JSON.parse(read('data/tracks.json'))
-  for (const id of ['loop37','lofi72']) {
+  for (const id of ['loop37','lofi72','africa1','lofi2','oldskool1','trap1']) {
     const p = newSession(); const i = tracks.findIndex(t => t.id === id)
     p.set('track',i); p.play(0); assert.equal(p.s.audioTrack,tracks.findIndex(t=>t.id==='click'))
     p.advance(4*60/tracks[i].bpm); assert.equal(p.s.audioTrack,i)
   }
-  assert.equal(tracks.filter(t=>t.url).length,5)
+  assert.equal(tracks.filter(t=>t.url).length,6)
+  assert.deepEqual(tracks.map(t=>t.id),["loop37","oldskool1","trap1","lofi72","lofi2","africa1","click"])
+  assert.deepEqual(tracks.map(t=>t.bpm),[90,95,72,72,75,98,90])
   for(const track of tracks){
     const wav=readFileSync(new URL('../dist/audio/'+track.id+'.wav',import.meta.url)).toString('base64')
     assert.equal(wav,readFileSync(new URL('../data/'+track.file,import.meta.url)).toString('base64'))
@@ -658,7 +660,7 @@ test('內嵌音檔長度與循環點、取樣峰值、選曲來源及單檔啟�
     const peak=samples.reduce((m,x)=>Math.max(m,Math.abs(x)),0)
     assert.ok(peak>.1&&peak<.99)
     assert.ok(Math.abs(samples[0]-samples.at(-1))<.01)
-    for(const bpm of [70,90,110])near(samples.length/rate/(bpm/track.bpm),240*track.bars/bpm)
+    for(const bpm of [70,90,110])assert.ok(Math.abs(samples.length/rate/(bpm/track.bpm)-240*track.bars/bpm)<=0.5/rate*track.bpm/bpm+1e-9)
     assert.throws(()=>unpackClip(wav.slice(0,500),track))
   }
 })
@@ -699,7 +701,7 @@ test('全螢幕僅在支援時顯示，切換、系統退出與拒絕請求皆�
   const code = new Script(ui.slice(start, end))
   const page = read('dist/index.html')
   assert.match(page, /id="fullscreen"[^>]*aria-pressed="false"[^>]*hidden/)
-  assert.match(ui, /e.target.matches\('input,select,#endPractice,#fullscreen'\)/)
+  assert.match(ui, /e.target.matches\('input,select,#endPractice,#fullscreen,#volumeButton'\)/)
   for (const supported of [false, true]) {
     const button = {hidden: true, setAttribute(key, value) { this[key] = value }}
     let change, requests = 0, exits = 0, rejected = false
