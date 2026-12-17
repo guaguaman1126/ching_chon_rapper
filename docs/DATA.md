@@ -15,13 +15,12 @@
 校對優先表、完整拆音、規則差異與抽詞範例皆由 dist 生成，意見須另存。
 npm run release 只匯出通過詞；目前 1,400 詞均試用，通過為零，正式匯出會停止。現行正式匯出有 1,000–2,000 詞檢查，擴庫時須另評估。
 
-- 新增 Africa 98、Lo-fi 75、Old School 95、Trap 72；原始素材保留於 data/audio/originals/，不嵌入遊戲。長音檔暫取前 8 小節，循環聽感與授權待確認。
+- 原始素材若保留，放 data/audio/originals/；建置只複製 tracks.json 登記的音檔。裁切依 BPM 與小節數，第一拍及循環聽感仍須實測。
 
 ## 授權與可追溯性
 - 國家教育研究院 [TBCL 華語文詞表 2026 修訂版](https://coct.naer.edu.tw/page.jsp?ID=41)，CC BY：707 詞取自詞表，693 詞自選；已做篩選、拆分、補音、標籤及分韻。
 - 原始工作簿不附於專案；SHA-256：9FE857FB31B0DC4599EC1D422880240E82F6953BCF19BD35AF169F8585395911。原驗證 707 筆相符，非新執行結果。
-- 已退出曲目清單的公版比才《卡門》哈巴奈拉與現行節拍器原由 tools/render.mjs 本地合成，現統一存於 data/audio/；一般建置不再合成；來源及改編見 [tracks.json](../data/tracks.json)。
-- 外部伴奏 Loop37（Zajo）及 Lo-fi Hip Hop（sample.cloud 素材包）標示 CC0；來源見 tracks.json。
+- 現行節拍器由本地合成；一般建置不再合成。外部伴奏作者、來源及授權標示以 [tracks.json](../data/tracks.json) 為準（目前標示 CC0，非本次獨立查證）；Old School 的電影取樣權利仍待確認。
 - 昭源環方由 Google Fonts 提供；保留授權及來源資訊。
 
 ## 重建查詢讀音（有原工作簿才需要）

@@ -3,17 +3,16 @@
 繁體中文跟拍練習與押韻查詢網站。原生 HTML/CSS/JavaScript，Node.js 建置，本地詞庫，無須登入或麥克風。
 
 ## 快速開始
-- [即興練習](dist/index.html)：選主題、長度與 BPM，按開始；每小節一詞，亮色字在第 4 拍收尾。
-- [詞庫校對](dist/review.html)：查詢、篩選、試唸、匯出標記。
+- 即興練習（http://localhost:8000/）：選主題、長度與 BPM，按開始；每小節一詞，亮色字在第 4 拍收尾。
+- 詞庫校對（http://localhost:8000/review.html）：查詢、篩選、試唸、匯出標記。
 - 開發環境：Node.js 20+，目前無 npm 相依套件。
 
 ```sh
 npm run build
-npm test
-npm run check
+python -m http.server 8000 --directory dist
 ```
 
-Windows PowerShell 若阻擋 npm.ps1，使用 npm.cmd。建置後開啟 dist/index.html；Google Fonts 首次取得需連網，失敗使用系統字型。
+在專案根目錄執行上述指令（需 Python 3），再開啟本機網址。Windows PowerShell 若阻擋 npm.ps1，使用 npm.cmd。音訊需 HTTP，不直接雙擊 HTML；修改程式後執行 npm run check。
 
 ## 文件
 | 文件 | 內容 |

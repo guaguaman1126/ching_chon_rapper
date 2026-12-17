@@ -427,7 +427,7 @@ test('無限循環可跨過 32 小節，手動結束後從第 1 小節重建預�
 })
 
 test('音訊依最後一拍排程停止，調速會更新停止時間，無限模式不排終點', () => {
-  const player = new LoopPlayer([],[])
+  const player = new LoopPlayer([])
   const stops = [], fades = []
   const gain = {cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(v,t){fades.push([v,t])}}
   player.ctx = {currentTime:0}
@@ -637,7 +637,7 @@ test('模擬前景 10 分鐘，畫面不等距更新仍對上音訊時鐘',()=>{
     near(p.s.start,600)
   }
 })
-test('內嵌音檔長度與循環點、取樣峰值、選曲來源及單檔啟動',()=>{
+test('獨立音檔長度與循環點、取樣峰值及選曲來源',()=>{
   const page=read('dist/index.html')
   const code=page.split('<script>')[1].split('</script>')[0]
   new Script(code)
@@ -652,17 +652,39 @@ test('內嵌音檔長度與循環點、取樣峰值、選曲來源及單檔啟�
   assert.deepEqual(tracks.map(t=>t.id),["loop37","oldskool1","trap1","lofi72","lofi2","africa1","click"])
   assert.deepEqual(tracks.map(t=>t.bpm),[90,95,72,72,75,98,90])
   for(const track of tracks){
-    const wav=readFileSync(new URL('../dist/audio/'+track.id+'.wav',import.meta.url)).toString('base64')
-    assert.equal(wav,readFileSync(new URL('../data/'+track.file,import.meta.url)).toString('base64'))
-    assert.ok(page.includes(wav))
-    const {rate,samples}=unpackClip(wav,track)
+    const wav=readFileSync(new URL('../dist/audio/'+track.id+'.wav',import.meta.url))
+    assert.deepEqual(wav,readFileSync(new URL('../data/'+track.file,import.meta.url)))
+    assert.ok(!page.includes(wav.toString('base64')))
+    const raw=wav.buffer.slice(wav.byteOffset,wav.byteOffset+wav.byteLength)
+    const {rate,samples}=unpackClip(raw,track)
     assert.equal(rate,48000)
     const peak=samples.reduce((m,x)=>Math.max(m,Math.abs(x)),0)
     assert.ok(peak>.1&&peak<.99)
     assert.ok(Math.abs(samples[0]-samples.at(-1))<.01)
     for(const bpm of [70,90,110])assert.ok(Math.abs(samples.length/rate/(bpm/track.bpm)-240*track.bars/bpm)<=0.5/rate*track.bpm/bpm+1e-9)
-    assert.throws(()=>unpackClip(wav.slice(0,500),track))
+    assert.throws(()=>unpackClip(raw.slice(0,500),track))
   }
+})
+test('伴奏按需下載、快取及失敗重試',async()=>{
+  const player=new LoopPlayer(trackList)
+  player.ctx={createBuffer:()=>({copyToChannel(){}})}
+  const original=globalThis.fetch,calls=[]
+  globalThis.fetch=async url=>{
+    calls.push(url)
+    if(calls.length===1)return {ok:false}
+    const wav=readFileSync(new URL('../dist/'+url,import.meta.url))
+    return {ok:true,arrayBuffer:async()=>wav.buffer.slice(wav.byteOffset,wav.byteOffset+wav.byteLength)}
+  }
+  try{
+    assert.equal(calls.length,0)
+    await assert.rejects(player.prepare(0))
+    await player.prepare(0)
+    await player.prepare(0)
+    assert.equal(calls.length,2)
+    assert.equal(calls[0],'audio/'+trackList[0].id+'.wav')
+    assert.ok(player.load(0))
+    assert.throws(()=>player.load(1))
+  }finally{globalThis.fetch=original}
 })
 test('查詞支援單字、非詞庫短語與多音字。錯誤查詢不傳回上一筆搭檔',()=>{
   const lookup=createLookup(cat,JSON.parse(read('data/reading-keys.json')),config)

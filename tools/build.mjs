@@ -1,6 +1,6 @@
 import {rows,config,db,read,save,table} from './io.mjs'
 
-import {readFileSync,copyFileSync,mkdirSync} from 'node:fs'
+import {copyFileSync,mkdirSync} from 'node:fs'
 import {catalog,compile,modes,randomSeed} from '../src/core.mjs'
 import {createRhymeDeck,practiceDefaults} from '../src/rhymes.mjs'
 const cat=catalog(db),strict=catalog(compile(rows,{...config,groups:{}}))
@@ -44,15 +44,14 @@ const logo=read('src/logo.svg').trim()
 const lookup='const readingKeys='+dump(JSON.parse(read('data/reading-keys.json')))+',ruleTable='+dump(config)+';\n'+inline('lookup.mjs')
 const tracks=JSON.parse(read('data/tracks.json'))
 mkdirSync(new URL('../dist/audio/',import.meta.url),{recursive:true})
-const clips=tracks.map(track=>{
+for(const track of tracks){
   const source=new URL('../data/'+track.file,import.meta.url)
   copyFileSync(source,new URL('../dist/audio/'+track.id+'.wav',import.meta.url))
-  return readFileSync(source).toString('base64')
-})
+}
 const practice=read('src/practice.html')
   .replace('<!--LOGO-->',()=>logo)
   .replace('/*CSS*/',()=>read('src/practice.css'))
-  .replace('/*DATA*/',()=> 'const data='+dump(db)+', tracks='+dump(tracks)+', clips='+dump(clips)+';')
+  .replace('/*DATA*/',()=> 'const data='+dump(db)+', tracks='+dump(tracks)+';')
   .replace('/*CORE*/',()=>inline('core.mjs'))
   .replace('/*LOOKUP*/',()=>lookup)
   .replace('/*RHYMES*/',()=>inline('rhymes.mjs'))

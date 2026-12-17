@@ -1,12 +1,11 @@
 // PCM clips use a fixed one-channel, 16-bit WAV header produced by tools/render.mjs.
-export function unpackClip(base64,track){
-  const raw=atob(base64)
-  const bytes=new Uint8Array(raw.length)
-  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i)
-  const view=new DataView(bytes.buffer)
+export function unpackClip(raw,track){
+  const bytes=new Uint8Array(raw)
+  if(bytes.length<44)throw Error('音檔格式錯誤')
+  const view=new DataView(raw)
   const rate=view.getUint32(24,true)
   const size=(bytes.length-44)/2
-  if(!raw.startsWith('RIFF')||raw.slice(8,12)!=='WAVE'||view.getUint16(22,true)!==1||
+  if(view.getUint32(0)!==0x52494646||view.getUint32(8)!==0x57415645||view.getUint16(22,true)!==1||
     view.getUint16(34,true)!==16||size!==Math.round(rate*240*track.bars/track.bpm))throw Error('音檔格式錯誤')
   const samples=new Float32Array(size)
   for(let i=0;i<size;i++)samples[i]=view.getInt16(44+2*i,true)/32768
@@ -14,9 +13,8 @@ export function unpackClip(base64,track){
 }
 
 export class LoopPlayer {
-  constructor(tracks,sources){
+  constructor(tracks){
     this.tracks=tracks
-    this.sources=sources
     this.cache=new Map()
     this.voices=[]
     this.stopAt=Infinity
@@ -40,13 +38,19 @@ export class LoopPlayer {
     this.muted=muted
     if(this.ctx)this.master.gain.setTargetAtTime(muted?0:volume,this.time,.01)
   }
-  load(i){
+  async prepare(i){
     if(this.cache.has(i))return this.cache.get(i)
-    const {rate,samples}=unpackClip(this.sources[i],this.tracks[i])
+    const response=await fetch('audio/'+this.tracks[i].id+'.wav',{signal:AbortSignal.timeout(15000)})
+    if(!response.ok)throw Error('音檔下載失敗')
+    const {rate,samples}=unpackClip(await response.arrayBuffer(),this.tracks[i])
     const buffer=this.ctx.createBuffer(1,samples.length,rate)
     buffer.copyToChannel(samples,0)
     this.cache.set(i,buffer)
     return buffer
+  }
+  load(i){
+    if(!this.cache.has(i))throw Error("音檔尚未載入")
+    return this.cache.get(i)
   }
   start({track,at,bpm,offset},fadeIn=false){
     const {ctx}=this,buffer=this.load(track),meta=this.tracks[track]

@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id)
 const make=(tag,value,cls)=>{const n=document.createElement(tag);if(value!=null)n.textContent=value;if(cls)n.className=cls;return n}
 function icon(n,name){n.querySelector('use').setAttribute('href','#i-'+name)}
 const cat=catalog(data)
-const player=new LoopPlayer(tracks,clips)
+const player=new LoopPlayer(tracks)
 const session = createPractice(cat, undefined, undefined, tracks)
 const {s} = session
 const search = createLookup(cat, readingKeys, ruleTable)
@@ -160,7 +160,8 @@ function draw() {
   $('lengthSelect').disabled = !idle && !finished
   $('practiceLength').hidden = paused
   $('endPractice').hidden = !paused
-  $('play').textContent = {idle: '開始即興', running: '暫停', paused: '繼續即興', finished: '重新開始'}[s.status]
+  $('play').disabled = starting
+  $('play').textContent = starting ? '載入伴奏中…' : {idle: '開始即興', running: '暫停', paused: '繼續即興', finished: '重新開始'}[s.status]
   lastBeat = s.total - s.countIn
   message()
 }
@@ -197,12 +198,12 @@ async function toggle(){
   if(s.status==='running'){pause();return}
   feedback=''
   starting=true
-  $('choose').disabled=true
+  draw()
   try{
     try{
       await Promise.race([player.enable(),new Promise((_,reject)=>setTimeout(()=>reject(Error('音訊啟動逾時')),1800))])
-      player.load(s.track)
-      player.load(s.target.track)
+      $('play').textContent='載入伴奏中…'
+      await Promise.all([...new Set([s.track,s.target.track,tracks.findIndex(t=>t.id==='click')])].map(i=>player.prepare(i)))
       quiet=false
     }catch{
       quiet=true
@@ -227,9 +228,6 @@ async function toggle(){
 }
 function setOption(key,value){
   if(key==='track'&&(starting||!['idle','finished'].includes(s.status)))return
-  if(key==='track'&&player.ctx&&!quiet){
-    try{player.load(value)}catch{feedback='這首音檔讀取失敗，請改選其他曲目。';message();return}
-  }
   if(!quiet)feedback=''
   const t=now()
   session.advance(t)
