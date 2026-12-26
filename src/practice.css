@@ -95,6 +95,11 @@ nav button svg { width: 20px; height: 20px }
 #word[data-count="1"] { min-width: 2em; text-align: center; color: var(--accent) }
 #word[data-count="3"] { font-size: min(17.27cqw, 65px) }
 #word[data-count="4"] { font-size: min(13cqw, 50px) }
+.board[data-interlude="true"] #word { color: #a4e1b6; min-width: 0; font-size: min(11cqw, 36px); text-align: center }
+.board[data-interlude="true"] #rhyme { color: #a4e1b6 }
+.board[data-interlude="true"] .spectrum { display: none }
+.board[data-interlude="true"] .pulse { background: transparent; box-shadow: none }
+.board[data-interlude="true"] .pulse::after { background: var(--chalk) }
 em { color: var(--accent); font-style: normal }
 .spectrum { width: 18.5cqw; height: min(20cqw, 72px); justify-content: space-between }
 .spectrum b { width: 4.3%; border-radius: 3px; background: var(--accent) }
@@ -181,6 +186,7 @@ svg.down { width: 14px; height: 14px; color: var(--soft) }
 .speed, #play { height: 62px; border-radius: 32px; font-weight: 700 }
 .speed { flex: 1; justify-content: space-between; font-size: 18px }
 .speed button { height: 100%; width: 40px; font-size: 22px; user-select: none }
+.speed[data-locked="true"] { justify-content: center }
 .primary { background: var(--blue); color: white; border-radius: 26px; height: 48px }
 #play { width: 43%; font-size: 17px }
 body:has(dialog[open]) { overflow: hidden }

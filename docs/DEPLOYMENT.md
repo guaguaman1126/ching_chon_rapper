@@ -14,6 +14,10 @@
 | Node | >=20 |
 | Environment variables | 現階段無 |
 
+## 發布阻擋條件
+- Nicole Kidman 目前僅供本機測試，公開使用授權尚未確認。現行 build 會將該 WAV 複製至 dist；不得直接公開部署包含該音檔的 dist。授權確認前若需發布，必須先經使用者同意排除該曲目及其公開產物，再重新建置、驗證。
+- Old School 的電影取樣授權仍待獨立確認；伴奏來源見 [DATA](DATA.md)。
+
 ## 發布與回滾
 1. npm run check；審核 git diff，確認 dist 由建置產生。
 2. commit，經使用者同意 push 至正式分支，由 Git 整合觸發部署。

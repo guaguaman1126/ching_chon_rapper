@@ -1,0 +1,343 @@
+{
+  "file": "AD\u00c9LA - NICOLE KIDMAN (HQ INSTRUMENTAL) [JXCTl_GSGsw].wav",
+  "duration_s": 181.32464583333334,
+  "sample_rate": 48000,
+  "channels": 2,
+  "analysis_resolution_s": 0.01,
+  "candidates": [
+    {
+      "bpm": 158.595,
+      "phase_s": 0.1197,
+      "coherence": 0.0763,
+      "autocorrelation": 0.0016,
+      "early_grid_onsets_s": [
+        1.21,
+        1.27,
+        1.3,
+        1.96,
+        2.0,
+        2.04,
+        2.34,
+        2.38,
+        2.76,
+        2.8,
+        3.09,
+        3.53,
+        4.7,
+        5.75,
+        5.81,
+        6.17,
+        8.79,
+        8.82,
+        8.86,
+        9.16
+      ]
+    },
+    {
+      "bpm": 70.528,
+      "phase_s": 0.2601,
+      "coherence": 0.0722,
+      "autocorrelation": 0.2936,
+      "early_grid_onsets_s": [
+        0.24,
+        0.3,
+        1.09,
+        1.96,
+        2.0,
+        2.76,
+        2.8,
+        2.86,
+        3.66,
+        5.33,
+        6.17,
+        7.02,
+        7.05,
+        7.08,
+        7.11,
+        8.72,
+        8.76,
+        8.79,
+        8.82,
+        9.62
+      ]
+    },
+    {
+      "bpm": 139.575,
+      "phase_s": 0.1371,
+      "coherence": 0.0487,
+      "autocorrelation": 0.3362,
+      "early_grid_onsets_s": [
+        0.59,
+        1.9,
+        2.23,
+        2.26,
+        2.3,
+        2.34,
+        2.68,
+        2.76,
+        3.09,
+        3.53,
+        5.33,
+        5.75,
+        6.17,
+        6.62,
+        7.02,
+        7.05,
+        7.4,
+        8.72,
+        8.76,
+        8.79
+      ]
+    },
+    {
+      "bpm": 88.352,
+      "phase_s": 0.425,
+      "coherence": 0.0473,
+      "autocorrelation": -0.0055,
+      "early_grid_onsets_s": [
+        0.39,
+        1.09,
+        2.45,
+        3.09,
+        5.12,
+        5.15,
+        5.81,
+        6.49,
+        7.17,
+        7.2,
+        7.23,
+        9.2,
+        9.24,
+        9.28,
+        11.96
+      ]
+    },
+    {
+      "bpm": 94.69,
+      "phase_s": 0.1579,
+      "coherence": 0.0419,
+      "autocorrelation": 0.1919,
+      "early_grid_onsets_s": [
+        0.74,
+        2.0,
+        2.04,
+        2.11,
+        2.64,
+        2.68,
+        3.27,
+        3.36,
+        5.81,
+        6.49,
+        7.08,
+        7.11,
+        7.14,
+        7.17,
+        7.76,
+        8.98,
+        9.01,
+        9.05,
+        9.62,
+        9.66
+      ]
+    },
+    {
+      "bpm": 101.355,
+      "phase_s": 0.2058,
+      "coherence": 0.0413,
+      "autocorrelation": 0.0019,
+      "early_grid_onsets_s": [
+        0.24,
+        0.74,
+        1.33,
+        1.96,
+        2.0,
+        2.04,
+        2.53,
+        6.17,
+        6.69,
+        9.05,
+        9.09,
+        9.13,
+        9.62,
+        9.66,
+        10.24,
+        11.51
+      ]
+    },
+    {
+      "bpm": 114.408,
+      "phase_s": 0.2532,
+      "coherence": 0.0352,
+      "autocorrelation": -0.028,
+      "early_grid_onsets_s": [
+        0.24,
+        0.3,
+        0.74,
+        1.27,
+        1.3,
+        1.33,
+        2.3,
+        2.34,
+        2.38,
+        2.86,
+        3.36,
+        3.42,
+        6.49,
+        7.02,
+        7.05,
+        7.08,
+        7.11,
+        9.13,
+        9.16,
+        9.2
+      ]
+    }
+  ],
+  "window_checks": [
+    {
+      "window_s": [
+        0,
+        110
+      ],
+      "bpm": 70.555,
+      "phase_s": 0.27,
+      "coherence": 0.0692,
+      "fixed_bpm": 70.5,
+      "fixed_phase_s": 0.235,
+      "fixed_coherence": 0.0677
+    },
+    {
+      "window_s": [
+        0,
+        110
+      ],
+      "bpm": 141.03,
+      "phase_s": 0.2449,
+      "coherence": 0.1621,
+      "fixed_bpm": 141.0,
+      "fixed_phase_s": 0.2336,
+      "fixed_coherence": 0.1614
+    },
+    {
+      "window_s": [
+        0,
+        27
+      ],
+      "bpm": 70.9,
+      "phase_s": 0.3085,
+      "coherence": 0.1293,
+      "fixed_bpm": 70.5,
+      "fixed_phase_s": 0.2352,
+      "fixed_coherence": 0.119
+    },
+    {
+      "window_s": [
+        0,
+        27
+      ],
+      "bpm": 140.96,
+      "phase_s": 0.2543,
+      "coherence": 0.1738,
+      "fixed_bpm": 141.0,
+      "fixed_phase_s": 0.2576,
+      "fixed_coherence": 0.1737
+    },
+    {
+      "window_s": [
+        27,
+        54
+      ],
+      "bpm": 70.465,
+      "phase_s": 0.2808,
+      "coherence": 0.0545,
+      "fixed_bpm": 70.5,
+      "fixed_phase_s": 0.3001,
+      "fixed_coherence": 0.0545
+    },
+    {
+      "window_s": [
+        27,
+        54
+      ],
+      "bpm": 141.03,
+      "phase_s": 0.2156,
+      "coherence": 0.185,
+      "fixed_bpm": 141.0,
+      "fixed_phase_s": 0.2067,
+      "fixed_coherence": 0.1849
+    },
+    {
+      "window_s": [
+        54,
+        82
+      ],
+      "bpm": 70.345,
+      "phase_s": 0.0002,
+      "coherence": 0.0237,
+      "fixed_bpm": 70.5,
+      "fixed_phase_s": 0.1517,
+      "fixed_coherence": 0.0234
+    },
+    {
+      "window_s": [
+        54,
+        82
+      ],
+      "bpm": 141.205,
+      "phase_s": 0.3343,
+      "coherence": 0.1356,
+      "fixed_bpm": 141.0,
+      "fixed_phase_s": 0.2385,
+      "fixed_coherence": 0.1319
+    },
+    {
+      "window_s": [
+        82,
+        110
+      ],
+      "bpm": 70.9,
+      "phase_s": 0.7416,
+      "coherence": 0.1062,
+      "fixed_bpm": 70.5,
+      "fixed_phase_s": 0.2154,
+      "fixed_coherence": 0.0824
+    },
+    {
+      "window_s": [
+        82,
+        110
+      ],
+      "bpm": 140.845,
+      "phase_s": 0.1249,
+      "coherence": 0.1821,
+      "fixed_bpm": 141.0,
+      "fixed_phase_s": 0.2323,
+      "fixed_coherence": 0.1815
+    },
+    {
+      "window_s": [
+        110,
+        181
+      ],
+      "bpm": 70.44,
+      "phase_s": 0.0926,
+      "coherence": 0.08,
+      "fixed_bpm": 70.5,
+      "fixed_phase_s": 0.2143,
+      "fixed_coherence": 0.0793
+    },
+    {
+      "window_s": [
+        110,
+        181
+      ],
+      "bpm": 140.98,
+      "phase_s": 0.2001,
+      "coherence": 0.2075,
+      "fixed_bpm": 141.0,
+      "fixed_phase_s": 0.2203,
+      "fixed_coherence": 0.2073
+    }
+  ],
+  "note": "Phase is an onset-grid candidate modulo one beat, not verified musical downbeat. Half/double tempo can both fit; ear-check required."
+}

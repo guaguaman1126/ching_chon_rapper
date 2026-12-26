@@ -1,6 +1,6 @@
 # 好韻旺旺來｜華語即興饒舌練習
 
-繁體中文跟拍練習與押韻查詢網站。原生 HTML/CSS/JavaScript，Node.js 建置，本地詞庫，無須登入或麥克風。
+繁體中文跟拍練習與押韻查詢網站。原生 HTML/CSS/JavaScript，Node.js 建置，目前使用本地詞庫，無須登入或麥克風。Supabase 詞庫已建立，網站尚未串接；整合待辦見 ROADMAP。
 
 ## 快速開始
 - 即興練習（http://localhost:8000/）：選主題、長度與 BPM，按開始；每小節一詞，亮色字在第 4 拍收尾。
@@ -21,8 +21,10 @@ python -m http.server 8000 --directory dist
 | [SPEC](docs/SPEC.md) | 功能規格 |
 | [ARCHITECTURE](docs/ARCHITECTURE.md) | 模組與資料流 |
 | [DATA](docs/DATA.md) | 詞庫維護、授權 |
+| [RHYME_MAPPING](docs/RHYME_MAPPING.md) | 歷史韻組分類草案（非正式規則） |
 | [ROADMAP](docs/ROADMAP.md) | 待辦與技術債 |
-| [TESTING](docs/TESTING.md) | 驗收與測試 |
+| [TESTING](docs/TESTING.md) | 強制驗證 SOP 與測試 |
+| [驗證報告模板](docs/verification/TEMPLATE.md) | 逐任務驗證證據格式 |
 | [DEPLOYMENT](docs/DEPLOYMENT.md) | Vercel 部署 |
 | [DECISIONS](docs/DECISIONS.md) | 技術決策 |
 | [CHANGELOG](CHANGELOG.md) | 版本變更 |

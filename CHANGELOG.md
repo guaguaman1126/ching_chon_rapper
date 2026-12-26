@@ -5,6 +5,7 @@
 ## [Unreleased]
 
 ### Added
+- Nicole Kidman 本機伴奏：70.5 BPM 固定速度、185 ms 第一拍偏移，16 拍預備（12 拍《間奏請稍候》、4 拍倒數）及 8 拍原生循環；支援暫停續播、固定／無限長度，保留完整 32 小節的轉換後 PCM 音檔；自動化驗證及待實機項目見 docs/TESTING.md，授權限制見 docs/DEPLOYMENT.md。
 - 新增 Loop37（90 BPM）與 Lo-fi Hip Hop（72 BPM）外部伴奏，沿用即時調速；曲目清單支援擴充。
 - 支援 Fullscreen API 的瀏覽器新增頁首全螢幕切換；系統退出同步圖示，拒絕請求時保留一般瀏覽模式。
 - 依 Figma 更新跟拍介面、主題複選、選曲、玩法說明與獨立校對頁。
@@ -13,6 +14,7 @@
 - Google Fonts 昭源環方（Chiron GoRound TC，400、700）支援跨裝置字型與注音。
 
 ### Changed
+- Figma 色彩系統移除已無引用的 BPM Control 集合，Foundations 改為實際元件配色驗收頁，去除重複色票及手動 HEX 標註；未變更前端。驗證見 [報告](docs/verification/2026-12-27-figma-color-foundations.md)。
 - 伴奏改為獨立 WAV 按需載入，開始前等待音訊並快取，不再內嵌 Base64。
 - 擴充四首外部伴奏並移除三首古典曲；統一 PCM WAV、曲風圖示與 JSON 來源管理，預設 Hip-Hop。
 - 音量控制移至主畫面浮窗，選曲視窗移除音量及來源區塊。
@@ -35,6 +37,8 @@
 - 詞庫不足時嘗試另一押韻模式；兩種皆無解仍會拋錯，循環重用待改善。
 
 ### Documentation
+- 建立強制驗證 SOP、必驗矩陣及逐任務驗證報告模板，補登 Nicole Kidman 歷史驗證紀錄。
 - 分離功能規格、架構、資料、待辦、測試及部署文件；新增 AGENTS.md，並同步按需音訊架構與驗收狀態。
+- 整理文件路由、資料庫整合待辦與韻組歷史草案；記錄 Nicole Kidman 驗收及發布限制。
 
 歷史驗收與原始紀錄：[2026-12-15 備份](docs/archive/2026-12-15/CHANGELOG.md)。

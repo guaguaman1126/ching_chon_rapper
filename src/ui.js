@@ -117,7 +117,8 @@ function draw() {
   const paused = s.status === 'paused'
   const rolled = s.rows[0].number > firstBar
   firstBar = s.rows[0].number
-  $('board').dataset.group = groupName(s.countIn || s.group)
+  $('board').dataset.group = groupName(s.countIn > 4 ? s.group : s.countIn || s.group)
+  $('board').dataset.interlude = String(s.countIn > 4)
   const digits = String(s.rows.at(-1).number).length
   $('board').style.setProperty('--bar-width', Math.max(28, digits * 9) + 'px')
   const label = s.mode === 'double' ? '雙押' : '單押'
@@ -125,7 +126,7 @@ function draw() {
   if (s.countIn) {
     $('word').dataset.key = ''
     $('word').dataset.count = 1
-    $('word').textContent = s.countIn
+    $('word').textContent = s.countIn > 4 ? '《間奏請稍候》' : s.countIn
   } else if (highlight($('word'), word, s.mode)) {
     $('word').dataset.count = word.length
     if (!idle && !finished && !reduce.matches) {
@@ -154,8 +155,11 @@ function draw() {
   $('trackTitle').textContent = tracks[s.track].name
   $('bpm').textContent = s.target.bpm + ' BPM'
   $('choose').disabled = starting || (!idle && !finished)
-  $('minus').disabled = s.target.bpm <= 70
-  $('plus').disabled = s.target.bpm >= 110
+  $('minus').hidden = $('plus').hidden = s.tempoLocked
+  $('minus').disabled = s.tempoLocked || s.target.bpm <= 70
+  $('plus').disabled = s.tempoLocked || s.target.bpm >= 110
+  $('bpm').parentElement.dataset.locked = String(s.tempoLocked)
+  $('bpm').setAttribute('aria-label', s.tempoLocked ? '固定速度 ' + s.target.bpm + ' BPM' : s.target.bpm + ' BPM')
   $('lengthSelect').value = String(s.bars)
   $('lengthSelect').disabled = !idle && !finished
   $('practiceLength').hidden = paused
@@ -203,7 +207,9 @@ async function toggle(){
     try{
       await Promise.race([player.enable(),new Promise((_,reject)=>setTimeout(()=>reject(Error('音訊啟動逾時')),1800))])
       $('play').textContent='載入伴奏中…'
-      await Promise.all([...new Set([s.track,s.target.track,tracks.findIndex(t=>t.id==='click')])].map(i=>player.prepare(i)))
+      const required = [s.target.track]
+      if (tracks[s.target.track].introBeats === undefined) required.push(tracks.findIndex(t=>t.id==='click'))
+      await Promise.all([...new Set(required)].map(i=>player.prepare(i)))
       quiet=false
     }catch{
       quiet=true
@@ -245,6 +251,7 @@ $('endPractice').onclick=()=>{
 }
 
 function bpm(value) {
+  if (s.tempoLocked) return
   const n = Math.max(70, Math.min(110, value))
   if (n !== s.target.bpm) setOption('bpm', n)
 }
@@ -289,7 +296,7 @@ window.addEventListener('pagehide',pause)
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||e.target.matches('input,select,#endPractice,#fullscreen,#volumeButton')||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggle()}
-  if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault();bpm(s.target.bpm+(e.code==='ArrowLeft'?-1:1))}
+  if(!s.tempoLocked&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){e.preventDefault();bpm(s.target.bpm+(e.code==='ArrowLeft'?-1:1))}
 })
 function volume(v){
   player.level(v,v===0)
@@ -325,7 +332,7 @@ const genreIcons={'Hip-Hop':'repeat','Old School Hip-Hop':'disc','Trap':'zap','L
 tracks.forEach((tr,i)=>{
   const button=make('button',null,'song'),description=make('span'),art=make('span',null,'art')
   button.dataset.track=i
-  description.append(make('strong',tr.name),make('small',tr.bpm+' BPM'))
+  description.append(make('strong',tr.name),make('small',tr.bpm+' BPM'+(tr.tempoLocked?' · 固定速度':'')))
   const cover=$('volumeButton').querySelector('svg').cloneNode(true)
   icon(cover,genreIcons[tr.style])
   art.append(cover)

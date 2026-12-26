@@ -9,7 +9,7 @@ import {createPractice as makePractice} from '../src/session.mjs'
 const trackList = JSON.parse(readTrackFile(new URL('../data/tracks.json', import.meta.url)))
 const createPractice = (cat, random, bars) => makePractice(cat, random, bars, trackList)
 import {createRhymeDeck,themeWords,DOUBLE_PROBABILITY} from '../src/rhymes.mjs'
-import {LoopPlayer,unpackClip} from '../src/audio.mjs'
+import {LoopPlayer,unpackClip,clipGrid,clipOffset} from '../src/audio.mjs'
 import {createLookup} from '../src/lookup.mjs'
 
 const cat = catalog(db)
@@ -649,8 +649,8 @@ test('獨立音檔長度與循環點、取樣峰值及選曲來源',()=>{
     p.advance(4*60/tracks[i].bpm); assert.equal(p.s.audioTrack,i)
   }
   assert.equal(tracks.filter(t=>t.url).length,6)
-  assert.deepEqual(tracks.map(t=>t.id),["loop37","oldskool1","trap1","lofi72","lofi2","africa1","click"])
-  assert.deepEqual(tracks.map(t=>t.bpm),[90,95,72,72,75,98,90])
+  assert.deepEqual(tracks.map(t=>t.id),["loop37","oldskool1","trap1","lofi72","lofi2","africa1","nicole-kidman","click"])
+  assert.deepEqual(tracks.map(t=>t.bpm),[90,95,72,72,75,98,70.5,90])
   for(const track of tracks){
     const wav=readFileSync(new URL('../dist/audio/'+track.id+'.wav',import.meta.url))
     assert.deepEqual(wav,readFileSync(new URL('../data/'+track.file,import.meta.url)))
@@ -659,12 +659,149 @@ test('獨立音檔長度與循環點、取樣峰值及選曲來源',()=>{
     const {rate,samples}=unpackClip(raw,track)
     assert.equal(rate,48000)
     const peak=samples.reduce((m,x)=>Math.max(m,Math.abs(x)),0)
-    assert.ok(peak>.1&&peak<.99)
-    assert.ok(Math.abs(samples[0]-samples.at(-1))<.01)
+    if (track.introBeats === undefined) {
+      assert.ok(peak>.1&&peak<.99)
+      assert.ok(Math.abs(samples[0]-samples.at(-1))<.01)
+    } else {
+      assert.ok(peak>.1&&peak<=1) // Existing source reaches full scale; do not alter the supplied PCM.
+      const grid=clipGrid(track)
+      assert.ok(grid.loopEnd<samples.length/rate)
+    }
     for(const bpm of [70,90,110])assert.ok(Math.abs(samples.length/rate/(bpm/track.bpm)-240*track.bars/bpm)<=0.5/rate*track.bpm/bpm+1e-9)
     assert.throws(()=>unpackClip(raw.slice(0,500),track))
   }
 })
+const nicole = trackList.findIndex(t=>t.id==='nicole-kidman')
+
+test('Nicole Kidman: 16 拍預備、前 12 拍間奏、倒數及固定 BPM', () => {
+  const p=newSession(8), {s}=p
+  p.set('track',nicole)
+  assert.equal(s.tempoLocked,true)
+  near(s.bpm,70.5)
+  p.set('bpm',90)
+  near(s.target.bpm,70.5)
+  const step=60/s.bpm, preview=s.rows
+  p.play(10)
+  near(p.endTime(),10+48*step)
+  for(let i=0;i<16;i++){
+    p.advance(10+i*step)
+    assert.equal(s.countIn,16-i)
+    assert.equal(s.total,0)
+    assert.equal(s.trackBeat,i)
+    assert.equal(s.audioTrack,nicole)
+    assert.equal(s.rows,preview)
+    assert.deepEqual(p.transitions(),[])
+    if(i===5||i===14){
+      p.pause(10+(i+.5)*step)
+      near(s.frozen,.5)
+      p.set('bpm',110)
+      near(s.target.bpm,70.5)
+      p.play(10+(i+.5)*step)
+      near(s.next,10+(i+1)*step)
+    }
+  }
+  p.advance(10+16*step)
+  assert.deepEqual([s.countIn,s.total,s.trackBeat,s.bar,s.beat],[0,0,16,1,0])
+  p.advance(10+24*step)
+  assert.deepEqual([s.countIn,s.total,s.trackBeat,s.bar,s.beat],[0,8,24,3,0])
+  assert.notEqual(s.rows,preview)
+  p.pause(10+24.5*step)
+  near(s.frozen,.5)
+  p.play(100)
+  near(s.next,100+.5*step)
+  assert.equal(s.trackBeat,24)
+  p.advance(p.endTime())
+  assert.equal(s.status,'finished')
+  assert.equal(s.total,32)
+  p.play(200)
+  assert.equal(s.countIn,16)
+  assert.equal(s.trackBeat,0)
+  p.pause(200)
+  p.reset()
+  p.set('track',0)
+  assert.equal(s.tempoLocked,false)
+  p.set('bpm',100)
+  near(s.bpm,100)
+  p.play(300)
+  assert.equal(s.countIn,4)
+})
+
+test('Nicole Kidman: 原生循環起終點、續播定位、舊曲相容及固定速度', () => {
+  const meta=trackList[nicole], grid=clipGrid(meta)
+  const step=60/70.5
+  near(grid.first,.185)
+  near(clipOffset(grid,12),.185+12*step)
+  near(grid.loopStart,.185+16*step)
+  near(grid.loopEnd,.185+24*step)
+  near(clipOffset(grid,16),grid.loopStart)
+  near(clipOffset(grid,24),grid.loopStart)
+  near(clipOffset(grid,24.5),grid.loopStart+.5*step)
+  near(clipOffset(grid,16+8*10000+7.5),grid.loopStart+7.5*step)
+  const player=new LoopPlayer(trackList)
+  let source
+  const gain={connect(){return this}}
+  player.ctx={createBufferSource:()=>source={playbackRate:{},connect(){return gain},start(at,offset){this.args=[at,offset]}},createGain:()=>gain}
+  player.cache.set(nicole,{duration:108.9361666667})
+  player.start({track:nicole,at:10,bpm:110,offset:0})
+  assert.equal(source.loop,true)
+  near(source.loopStart,grid.loopStart)
+  near(source.loopEnd,grid.loopEnd)
+  near(source.playbackRate.value,1)
+  assert.deepEqual(source.args,[10,.185])
+  player.start({track:nicole,at:20,bpm:70.5,offset:24.5})
+  near(source.args[1],grid.loopStart+.5*step)
+  player.cache.set(0,{duration:240*trackList[0].bars/trackList[0].bpm})
+  player.start({track:0,at:30,bpm:100,offset:16.5})
+  near(source.loopStart,0)
+  near(source.loopEnd,player.cache.get(0).duration)
+  near(source.playbackRate.value,100/90)
+  near(source.args[1],.5*60/90)
+  for(const invalid of [{loopBeats:0},{introBeats:15},{firstBeatOffsetSec:-1},{beatsPerBar:3}]){
+    assert.throws(()=>clipGrid({...meta,...invalid}))
+  }
+  const wav=readFileSync(new URL('../data/'+meta.file,import.meta.url))
+  const raw=wav.buffer.slice(wav.byteOffset,wav.byteOffset+wav.byteLength)
+  assert.throws(()=>unpackClip(raw,{...meta,loopBeats:128}))
+})
+
+test('Nicole Kidman: 8/16/32 小節與無限模式長時間節拍', () => {
+  const step=60/70.5
+  for(const bars of [8,16,32,Infinity]){
+    const p=newSession(bars), {s}=p
+    p.set('track',nicole)
+    p.play(0)
+    if(bars===Infinity){
+      const grid=clipGrid(trackList[nicole])
+      assert.equal(p.endTime(),Infinity)
+      for(let i=0;i<=3000;i++){
+        const t=i/5
+        p.advance(t)
+        const elapsed=Math.floor((t+1e-9)/step)
+        assert.equal(s.trackBeat,elapsed)
+        assert.equal(s.total,Math.max(0,elapsed-16))
+        if(elapsed>=16)near(clipOffset(grid,s.trackBeat),grid.loopStart+(s.total%8)*step)
+      }
+    }else{
+      const end=(16+bars*4)*step
+      near(p.endTime(),end)
+      p.advance(end-.0001)
+      assert.equal(s.status,'running')
+      p.advance(end)
+      assert.equal(s.status,'finished')
+      assert.equal(s.total,bars*4)
+    }
+  }
+})
+
+test('Nicole Kidman: 唯讀速度與間奏畫面已接入 UI', () => {
+  const ui=read('src/ui.js'), css=read('src/practice.css')
+  assert.match(ui,/s\.countIn > 4 \? '《間奏請稍候》' : s\.countIn/)
+  assert.match(ui,/\$\('minus'\)\.hidden = \$\('plus'\)\.hidden = s\.tempoLocked/)
+  assert.match(ui,/function bpm\(value\) \{\s*if \(s\.tempoLocked\) return/)
+  assert.match(css,/\.speed\[data-locked="true"\]/)
+  assert.match(css,/\.board\[data-interlude="true"\] #word/)
+})
+
 test('伴奏按需下載、快取及失敗重試',async()=>{
   const player=new LoopPlayer(trackList)
   player.ctx={createBuffer:()=>({copyToChannel(){}})}

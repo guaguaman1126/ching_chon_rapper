@@ -15,7 +15,9 @@
 | docs/ARCHITECTURE.md | 模組邊界、資料流 |
 | docs/ROADMAP.md | 未完成需求、驗收條件 |
 | docs/DATA.md | 詞庫格式、維護、授權 |
-| docs/TESTING.md | 測試規格與驗證邊界 |
+| docs/RHYME_MAPPING.md | 歷史韻組分類草案，非正式執行規則 |
+| docs/TESTING.md | 強制驗證 SOP、必驗矩陣與回歸規格 |
+| docs/verification/ | 驗證報告模板與逐任務證據 |
 | docs/DEPLOYMENT.md | 部署設定、回滾 |
 | docs/DECISIONS.md | 重大技術決策 |
 | CHANGELOG.md | 已實作的變更 |
@@ -24,6 +26,7 @@
 最新明確使用者指令優先；規格描述預期行為，程式碼與測試用於確認實際行為。若不一致，指出差異，不自行擴大範圍。
 
 ## 修改與驗收
+- 每次修改任務必須依 [TESTING SOP](docs/TESTING.md) 執行，按影響範圍選擇必驗項目，使用 [模板](docs/verification/TEMPLATE.md) 保存獨立報告；必要驗收未通過不得宣稱完整驗收。
 - 維持 UI、session、抽詞、音訊、詞庫規則的職責分離。修改前追蹤呼叫端。
 - 只修改 src、data、tools 等原始檔；dist 為生成產物，不手改。
 - 功能變更須同步相關測試；完成後執行 `npm run check`（PowerShell 可用 `npm.cmd run check`）。

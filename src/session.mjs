@@ -5,7 +5,8 @@ export function createPractice(cat, random = Math.random, bars = 16, trackList) 
   const target = {bpm: 90, track: 0}
   const s = {
     target,
-    get audioTrack() { return this.countIn ? click : this.track }, // Existing four-beat metronome.
+    get audioTrack() { return this.countIn && trackList[this.track].introBeats === undefined ? click : this.track },
+    get tempoLocked() { return trackList[this.target.track].tempoLocked === true },
     get bar() { return Math.min(this.bars, Math.floor(this.total / 4) + 1) },
     get mode() { return this.words.mode },
     get rhymeKey() { return this.words.rhymeKey }
@@ -57,7 +58,7 @@ export function createPractice(cat, random = Math.random, bars = 16, trackList) 
         s.countIn--
         if (!s.countIn) {
           s.track = target.track
-          s.trackBeat = 0
+          if (trackList[s.track].introBeats === undefined) s.trackBeat = 0
         }
         continue
       }
@@ -85,7 +86,7 @@ export function createPractice(cat, random = Math.random, bars = 16, trackList) 
   function play(at) {
     if (s.status === 'running') return
     if (s.status === 'finished') reset()
-    if (s.status === 'idle') s.countIn = 4
+    if (s.status === 'idle') s.countIn = trackList[s.track].introBeats ?? 4
     s.status = 'running'
     s.start = at - s.frozen * 60 / s.bpm
     s.next = s.start + 60 / s.bpm
@@ -104,9 +105,10 @@ export function createPractice(cat, random = Math.random, bars = 16, trackList) 
       if (s.bars !== value) prepare(value, s.themes)
       return
     }
-    const valid = key === 'bpm' ? value >= 70 && value <= 110 :
-      key === 'track' && value >= 0 && value < trackList.length
-    if (!Number.isInteger(value) || !valid) throw Error('無效的練習設定')
+    const valid = key === 'bpm' ? Number.isFinite(value) && value >= 70 && value <= 110 :
+      key === 'track' && Number.isInteger(value) && value >= 0 && value < trackList.length
+    if (!valid) throw Error('無效的練習設定')
+    if (key === 'bpm' && s.tempoLocked) return
     if (key === 'track') {
       if (!ready) throw Error('請在開場前或結束本場後換曲')
       target.bpm = s.bpm = trackList[value].bpm
@@ -136,7 +138,7 @@ export function createPractice(cat, random = Math.random, bars = 16, trackList) 
     if (s.bpm !== target.bpm && !(swap && s.beat === 3)) {
       plan.push({at: s.next, track: s.audioTrack, bpm: target.bpm, offset: s.trackBeat + 1})
     }
-    if (swap) plan.push({at: s.next + (3 - s.beat) * 60 / target.bpm, track: target.track, bpm: target.bpm, offset: 0})
+    if (swap) plan.push({at: s.next + (s.countIn - 1) * 60 / target.bpm, track: target.track, bpm: target.bpm, offset: 0})
     return plan
   }
   return {s, advance, play, pause, reset, phase, set, setThemes, transitions, endTime}

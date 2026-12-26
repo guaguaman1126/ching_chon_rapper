@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>押拍 · 音樂校正室</title>
+<style>
+:root{color-scheme:dark;--bg:#12221d;--panel:#1b3028;--line:#355248;--text:#eef2e7;--muted:#a3b8ab;--accent:#c7ed93}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}main{max-width:1050px;margin:auto;padding:28px 20px 48px}h1{font-size:29px;margin:0}h2{font-size:16px;margin:0 0 14px}p{margin:6px 0 16px;color:var(--muted)}section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}label{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:13px}input,button{font:inherit;border:1px solid var(--line);border-radius:9px;padding:10px;color:var(--text);background:#14251e;min-width:0}input[type=file]{width:100%}input[type=range]{padding:0;accent-color:var(--accent)}button{cursor:pointer;font-weight:650}button.primary{background:var(--accent);color:#183121;border-color:var(--accent)}button:disabled{opacity:.35;cursor:not-allowed}.buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.timeline{display:grid;grid-template-columns:16fr 8fr;gap:5px;margin:12px 0}.phase{border-radius:8px;padding:12px 8px;font-weight:700;min-width:0;font-size:14px}.intro{background:#435c4d}.play{background:#477e70}.loop{background:#c7ed93;color:#183121}.phase small{display:block;font-weight:400;font-size:12px}.readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.value{font-size:24px;font-variant-numeric:tabular-nums;font-weight:700}.caption{color:var(--muted);font-size:12px}.big{font-size:34px;font-weight:800;text-align:center;min-height:65px;padding:12px}canvas{width:100%;height:200px;display:block;border-radius:8px;background:#14251e}.beats{display:flex;justify-content:center;gap:8px;margin:3px 0 12px}.beat{height:8px;width:40px;border-radius:4px;background:#496356}.beat.on{background:var(--accent)}#status{white-space:pre-wrap;overflow-wrap:anywhere}.error{color:#ffb1a4!important}#time{font-variant-numeric:tabular-nums}code{font-size:12px}.check{display:flex;flex-direction:row;align-items:center;gap:8px}button:focus-visible,input:focus-visible{outline:2px solid var(--accent)}
+@media(max-width:520px){main{padding:18px 12px}section{padding:14px}.value{font-size:19px}.phase{padding:8px 5px;font-size:12px}.phase small{font-size:10px}}
+</style></head><body><main>
+<h1>音樂校正室</h1><p>好韻旺旺來 · 獨立音訊測試，不修改遊戲或原始 WAV</p>
+<section><h2>01　載入音訊</h2><label>本機 WAV<input id="file" type="file" accept=".wav,audio/wav,audio/x-wav"></label><p id="status" role="status">選擇原始音檔開始。全程在本機解碼。</p></section>
+<section><h2>02　節拍與第一拍</h2><div class="grid">
+<label>BPM（不改變歌曲速度）<input id="bpm" type="number" min="30" max="300" step=".001" value="70.5"></label>
+<label>第一拍位置（秒）<input id="offset" type="number" min="0" step=".001" value=".235"></label>
+<label>音樂音量 <input id="music" type="range" min="0" max="1" step=".01" value=".85"></label>
+<label>節拍器音量 <input id="clickVol" type="range" min="0" max="1" step=".01" value=".24"></label></div>
+<div class="buttons"><button id="recommended">70.5 BPM / 235 ms 建議</button><button id="candidate">70.528 BPM / 260 ms 候選</button><button id="double">141 BPM / 234 ms</button><button id="alternate">半速另一拍（+425.5 ms）</button><button id="original">70.5 BPM / 0 ms 對照</button><button id="minus">−10 ms</button><button id="plus">+10 ms</button></div>
+<label class="check" style="margin-top:12px"><input id="metronome" type="checkbox" checked> 疊加節拍器（每小節第一拍高音）</label>
+<p>候選是 Python 推估的週期與拍點相位，並非已確認的小節第一拍。141 BPM 的細分拍較穩定；若採用遊戲原先的半速 70.5 BPM，先用 235 ms 比對，再試另一拍與細調。</p></section>
+<section><h2>03　24 拍結構（4/4）</h2><div class="timeline"><div class="phase intro">預備 / 16 拍<small>第 1–4 小節</small></div><div class="phase loop">循環 / 8 拍<small>第 5–6 小節</small></div></div>
+<div class="readouts"><div><div class="caption">第一拍位置</div><div class="value" id="offsetStart">—</div></div><div><div class="caption">循環起點</div><div class="value" id="loopStart">—</div></div><div><div class="caption">循環終點</div><div class="value" id="loopEnd">—</div></div></div>
+<canvas id="wave" aria-label="音訊波形、段落區域及播放位置"></canvas><div class="buttons"><button id="zoom">切換波形：24 拍／循環／完整</button></div>
+</section>
+<section><h2>04　試聽</h2><div class="big" id="display" aria-live="off">尚未播放</div><div class="beats" id="beats"><div class="beat"></div><div class="beat"></div><div class="beat"></div><div class="beat"></div></div>
+<div id="time" class="caption">—</div><div class="buttons"><button class="primary" id="full" disabled>完整播放 16 拍 + 8 拍</button><button id="only" disabled>直接聽 8 拍循環</button><button id="seam" disabled>試聽接點（末 2 拍 → 循環）</button><button id="pause" disabled>暫停</button><button id="stop" disabled>停止</button></div>
+<p>預備段最後四拍顯示 4、3、2、1；循環不重新播放前奏。接點測試從循環末兩拍開始。</p></section>
+<section><h2>05　確認後複製校正值</h2><pre id="result" style="white-space:pre-wrap;color:var(--accent)"></pre><button id="copy">複製 JSON</button><span class="caption" id="copyState"></span></section>
+</main><script>
+"use strict";
+const $=id=>document.getElementById(id);
+let ctx,buffer,musicGain,clickGain,source,session=null,paused=null,clockTimer=0,raf=0,zoomed=1,peaks=[],loadVersion=0,transportVersion=0;
+const INTRO_BEATS=16, LOOP_BEATS=8, TOTAL_BEATS=INTRO_BEATS+LOOP_BEATS;
+const grid=(bpm,offset)=>{const beat=60/bpm;return {bpm,offset,beat,offsetStart:offset,loopStart:offset+INTRO_BEATS*beat,loopEnd:offset+TOTAL_BEATS*beat}};
+function settings(){return grid(Number($("bpm").value),Number($("offset").value))}
+const valid=g=>Number.isFinite(g.bpm)&&g.bpm>=30&&g.bpm<=300&&Number.isFinite(g.offset)&&g.offset>=0;
+const canPlay=g=>valid(g)&&buffer&&g.loopEnd<=buffer.duration;
+const sec=x=>Number.isFinite(x)?x.toFixed(3)+" s":"—";
+function context(){if(!ctx){ctx=new AudioContext();musicGain=ctx.createGain();clickGain=ctx.createGain();musicGain.connect(ctx.destination);clickGain.connect(ctx.destination)}return ctx}
+function volumes(){if(ctx){musicGain.gain.value=Number($("music").value);clickGain.gain.value=$("metronome").checked?Number($("clickVol").value):0}}
+function status(msg,error=false){$("status").textContent=msg;$("status").classList.toggle("error",error)}
+function config(){const g=settings();return {bpm:g.bpm,firstBeatOffsetSec:g.offset,beatsPerBar:4,introBeats:INTRO_BEATS,loopBeats:LOOP_BEATS,introBars:INTRO_BEATS/4,loopBars:LOOP_BEATS/4,loopStartSec:+g.loopStart.toFixed(6),loopEndSec:+g.loopEnd.toFixed(6)}}
+function refresh(){const g=settings();for(const id of ["offsetStart","loopStart","loopEnd"])$(id).textContent=valid(g)?sec(g[id]):"—";
+for(const id of ["full","only","seam"])$(id).disabled=!canPlay(g);
+$("pause").disabled=!session&&!paused;$("pause").textContent=paused?"續播":"暫停";$("stop").disabled=!session&&!paused;
+$("result").textContent=valid(g)?JSON.stringify(config(),null,2):"請輸入有效數值";$("copy").disabled=!valid(g);
+if(buffer)status(bufferInfo+(canPlay(g)?"":"\n音檔長度不足以涵蓋目前的 24 拍，或 BPM / 偏移不合法。"),!canPlay(g));draw()}
+let bufferInfo="";
+$("file").onchange=async e=>{const f=e.target.files[0];if(!f)return;const ver=++loadVersion;stop();buffer=null;peaks=[];refresh();status("正在解碼 "+f.name);
+try{const c=context();const decoded=await c.decodeAudioData(await f.arrayBuffer());if(ver!==loadVersion)return;buffer=decoded;bufferInfo=f.name+"｜"+sec(buffer.duration)+"｜"+buffer.numberOfChannels+" 聲道｜解碼 "+buffer.sampleRate+" Hz";cacheWave();refresh()}catch(err){if(ver===loadVersion)status("無法載入 WAV："+err.message,true)}};
+function cacheWave(){const n=18000,channels=Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));peaks=new Array(n);for(let i=0;i<n;i++){let lo=0,hi=0;const start=Math.floor(i*buffer.length/n),end=Math.floor((i+1)*buffer.length/n);for(let j=start;j<end;j++)for(const data of channels){const x=data[j];lo=Math.min(lo,x);hi=Math.max(hi,x)}peaks[i]=[lo,hi]}}
+function draw(pos){const c=$("wave"),dpr=window.devicePixelRatio||1,w=Math.max(1,c.clientWidth),h=c.clientHeight;if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}const a=c.getContext("2d");a.setTransform(dpr,0,0,dpr,0,0);a.clearRect(0,0,w,h);const g=settings();if(!buffer){a.fillStyle="#a3b8ab";a.font="14px system-ui";a.fillText("載入 WAV 後顯示波形",15,30);return}
+const from=zoomed===2&&valid(g)?Math.max(0,g.loopStart-2*g.beat):0,to=zoomed&&valid(g)?Math.min(buffer.duration,g.loopEnd+2*g.beat):buffer.duration;const range=to-from;if(range<=0)return;const x=t=>(t-from)/range*w;
+if(valid(g)){for(const [s,e,color] of [[g.offset,g.loopStart,"#435c4d55"],[g.loopStart,g.loopEnd,"#c7ed9325"]]){a.fillStyle=color;a.fillRect(x(s),0,x(e)-x(s),h)}}
+a.strokeStyle="#9dbbac";a.lineWidth=1;a.beginPath();for(let i=0;i<w;i++){const start=Math.max(0,Math.floor((from+i/w*range)/buffer.duration*peaks.length));const end=Math.min(peaks.length,Math.max(start+1,Math.ceil((from+(i+1)/w*range)/buffer.duration*peaks.length)));let lo=0,hi=0;for(let j=start;j<end;j++){lo=Math.min(lo,peaks[j][0]);hi=Math.max(hi,peaks[j][1])}a.moveTo(i,h/2-hi*(h*.40));a.lineTo(i,h/2-lo*(h*.40))}a.stroke();
+if(valid(g)){for(let k=0;k<=TOTAL_BEATS;k++){const xx=x(g.offset+k*g.beat);if(xx<0||xx>w)continue;a.strokeStyle=k%4===0?"#89b7a177":"#89b7a122";a.beginPath();a.moveTo(xx,0);a.lineTo(xx,h);a.stroke()}for(const [t,label] of [[g.offset,"1"],[g.loopStart,"17"],[g.loopEnd,"END → 17"]]){const xx=x(t);if(xx<0||xx>w)continue;a.fillStyle="#c7ed93";a.fillRect(xx,0,2,h);a.font="12px system-ui";a.fillText(label,Math.min(w-65,xx+4),14)}}
+a.fillStyle="#a3b8ab";a.font="11px system-ui";a.fillText(from.toFixed(2)+" s",6,h-7);a.fillText(to.toFixed(2)+" s",w-62,h-7);
+if(Number.isFinite(pos)){a.fillStyle="#fff";a.fillRect(x(pos),0,2,h)}}
+function stopAudio(){transportVersion++;clearInterval(clockTimer);cancelAnimationFrame(raf);if(source){try{source.stop()}catch{}source.disconnect();source=null}if(session){for(const osc of session.clicks){try{osc.stop()}catch{}}}session=null}
+function stop(){stopAudio();paused=null;$("display").textContent="尚未播放";$("time").textContent="—";mark(-1);refresh()}
+function mark(i){[...$("beats").children].forEach((el,k)=>el.classList.toggle("on",k===i))}
+function playhead(s){const elapsed=Math.max(0,ctx.currentTime-s.when),u=s.start+elapsed;return u<s.g.loopEnd?u:s.g.loopStart+(u-s.g.loopEnd)%(s.g.loopEnd-s.g.loopStart)}
+function clickAt(s,index){const t=s.when+(s.g.offset+index*s.g.beat-s.start);if(t<ctx.currentTime+.003)return;const osc=ctx.createOscillator(),env=ctx.createGain();osc.frequency.value=index%4===0?1320:880;env.gain.setValueAtTime(.0001,t);env.gain.exponentialRampToValueAtTime(.65,t+.006);env.gain.exponentialRampToValueAtTime(.0001,t+.065);osc.connect(env).connect(clickGain);s.clicks.add(osc);osc.onended=()=>{s.clicks.delete(osc);osc.disconnect();env.disconnect()};osc.start(t);osc.stop(t+.07)}
+function schedule(s){if(session!==s)return;while(s.when+(s.g.offset+s.next*s.g.beat-s.start)<ctx.currentTime+.15){clickAt(s,s.next++);if(session!==s)return}}
+function animate(s){if(session!==s)return;const pos=playhead(s),beat=Math.max(0,Math.min(TOTAL_BEATS-1,Math.floor((pos-s.g.offset)/s.g.beat+1e-7)));const within=beat%4;mark(within);$("display").textContent=beat<INTRO_BEATS-4?"—　間奏請稍候　—":beat<INTRO_BEATS?String(INTRO_BEATS-beat):"循環段 · 第 "+(Math.floor((beat-INTRO_BEATS)/4)+1)+" 小節";$("time").textContent=sec(pos)+"　|　原音檔第 "+(Math.floor(beat/4)+1)+" 小節，第 "+(within+1)+" 拍";draw(pos);raf=requestAnimationFrame(()=>animate(s))}
+async function start(mode,resumePos){const g=settings();if(!canPlay(g))return;stopAudio();paused=null;const version=transportVersion;const c=context();await c.resume();if(version!==transportVersion)return;volumes();const startAt=resumePos??(mode==="full"?g.offset:mode==="only"?g.loopStart:g.loopEnd-2*g.beat);
+const s={g,mode,start:startAt,when:c.currentTime+.08,next:Math.ceil((startAt-g.offset)/g.beat-1e-7),clicks:new Set()};session=s;source=c.createBufferSource();source.buffer=buffer;source.loop=true;source.loopStart=g.loopStart;source.loopEnd=g.loopEnd;source.connect(musicGain);source.start(s.when,startAt);schedule(s);clockTimer=setInterval(()=>schedule(s),25);animate(s);refresh()}
+for(const id of ["full","only","seam"])$(id).onclick=()=>start(id).catch(e=>{stop();status(e.message,true)});
+$("pause").onclick=()=>{if(session){paused={mode:session.mode,pos:playhead(session)};stopAudio();$("display").textContent="已暫停";refresh();draw(paused.pos)}else if(paused){const p=paused;start(p.mode,p.pos).catch(e=>{stop();status(e.message,true)})}};
+$("stop").onclick=stop;for(const id of ["bpm","offset"])$(id).oninput=stop;for(const id of ["music","clickVol","metronome"])$(id).oninput=volumes;
+function set(b,o){$("bpm").value=b;$("offset").value=o;stop()}
+$("recommended").onclick=()=>set(70.5,.235);$("double").onclick=()=>set(141,.234);$("alternate").onclick=()=>set(70.5,.661);$("candidate").onclick=()=>set(70.528,.260);$("original").onclick=()=>set(70.5,0);
+for(const [id,n] of [["minus",-1],["plus",1]])$(id).onclick=()=>set(settings().bpm,Math.max(0,settings().offset+n*.01).toFixed(3));
+$("zoom").onclick=()=>{zoomed=(zoomed+1)%3;draw(session?playhead(session):paused?.pos)};window.addEventListener("resize",()=>draw(session?playhead(session):paused?.pos));
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("result").textContent);$("copyState").textContent=" 已複製"}catch{const sel=window.getSelection();const r=document.createRange();r.selectNodeContents($("result"));sel.removeAllRanges();sel.addRange(r);$("copyState").textContent=" 已選取，請 Ctrl+C"}};
+refresh();
+</script></body></html>

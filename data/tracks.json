@@ -78,6 +78,23 @@
     "file": "audio/africa1_98.wav"
   },
   {
+    "id": "nicole-kidman",
+    "name": "Nicole Kidman",
+    "style": "Hip-Hop",
+    "bpm": 70.5,
+    "bars": 32,
+    "firstBeatOffsetSec": 0.185,
+    "introBeats": 16,
+    "loopBeats": 8,
+    "tempoLocked": true,
+    "composer": "ADÉLA",
+    "source": "ADÉLA - NICOLE KIDMAN (HQ INSTRUMENTAL) [JXCTl_GSGsw].wav",
+    "edition": "Unverified; local testing only",
+    "url": "",
+    "use": "Mono PCM; 16-beat intro, 8-beat loop; original clip retained. Public use rights unverified.",
+    "file": "audio/nicole-kidman_70.5.wav"
+  },
+  {
     "id": "click",
     "name": "節拍器",
     "style": "四拍提示",

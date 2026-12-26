@@ -1,4 +1,19 @@
 // PCM clips use a fixed one-channel, 16-bit WAV header produced by tools/render.mjs.
+// All practice tracks are 4/4. bars describes the stored PCM length, not the loop.
+export function clipGrid(track){
+  const beat=60/track.bpm, first=track.firstBeatOffsetSec??0
+  const intro=track.introBeats??0, loop=track.loopBeats??(track.bars*4-intro)
+  if(!Number.isFinite(beat)||beat<=0||!Number.isFinite(first)||first<0||
+    !Number.isInteger(intro)||intro<0||intro%4||!Number.isInteger(loop)||loop<=0||loop%4||
+    (track.beatsPerBar??4)!==4)throw Error('Invalid audio grid')
+  return {beat,first,intro,loop,loopStart:first+intro*beat,loopEnd:first+(intro+loop)*beat}
+}
+
+export function clipOffset(grid,beat){
+  const {first,intro,loop}=grid
+  return first+(beat<intro?beat:intro+(beat-intro)%loop)*grid.beat
+}
+
 export function unpackClip(raw,track){
   const bytes=new Uint8Array(raw)
   if(bytes.length<44)throw Error('音檔格式錯誤')
@@ -7,6 +22,8 @@ export function unpackClip(raw,track){
   const size=(bytes.length-44)/2
   if(view.getUint32(0)!==0x52494646||view.getUint32(8)!==0x57415645||view.getUint16(22,true)!==1||
     view.getUint16(34,true)!==16||size!==Math.round(rate*240*track.bars/track.bpm))throw Error('音檔格式錯誤')
+  const grid=clipGrid(track)
+  if(grid.loopEnd>size/rate+.5/rate)throw Error('Invalid audio loop range')
   const samples=new Float32Array(size)
   for(let i=0;i<size;i++)samples[i]=view.getInt16(44+2*i,true)/32768
   return {rate,samples}
@@ -57,15 +74,17 @@ export class LoopPlayer {
     const src=ctx.createBufferSource(),fader=ctx.createGain()
     src.buffer=buffer
     src.loop=true
-    src.loopEnd=buffer.duration
-    src.playbackRate.value=bpm/meta.bpm
+    const grid=clipGrid(meta)
+    src.loopStart=grid.loopStart
+    src.loopEnd=Math.min(grid.loopEnd,buffer.duration)
+    src.playbackRate.value=meta.tempoLocked?1:bpm/meta.bpm
     src.connect(fader).connect(this.master)
     if(fadeIn){
       fader.gain.setValueAtTime(0,at)
       fader.gain.linearRampToValueAtTime(1,at+.004)
     }
     src.onended=()=>{src.disconnect();fader.disconnect()}
-    src.start(at,(offset*60/meta.bpm)%buffer.duration)
+    src.start(at,clipOffset(grid,offset))
     this.voices.push({src,gain:fader.gain,at})
   }
   halt(){
