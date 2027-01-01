@@ -1,26 +1,40 @@
-import {createRhymeDeck, practiceDefaults} from './rhymes.mjs'
+import {availableCategories, createSingleDeck} from './single-deck.mjs'
 
-export function createPractice(cat, random = Math.random, bars = 16, trackList) {
+export function createRemotePractice(lexicon, random = Math.random, bars = 16, trackList, blockedPairs = []) {
   const click = trackList.findIndex(t => t.id === 'click')
   const target = {bpm: 90, track: 0}
   const s = {
     target,
     get audioTrack() { return this.countIn && trackList[this.track].introBeats === undefined ? click : this.track },
-    get tempoLocked() { return trackList[this.target.track].tempoLocked === true },
+    get ready() { return this.status === 'idle' || this.status === 'finished' },
+    get tempoLocked() { return !this.ready || trackList[this.track].tempoLocked === true },
     get bar() { return Math.min(this.bars, Math.floor(this.total / 4) + 1) },
-    get mode() { return this.words.mode },
-    get rhymeKey() { return this.words.rhymeKey }
+    get currentBar() { return this.bar },
+    get currentBeat() { return this.beat + 1 },
+    get words() { return this.rhymeGroup?.words ?? [] },
+    get groupId() { return this.rhymeGroup?.groupId },
+    get groupSize() { return this.words.length },
+    get groupPosition() { return this.rhymeGroup ? this.line + 1 : 0 },
+    get colorSlot() { return this.group % 2 },
+    get startIndex() { return (this.rows[0]?.number ?? 1) - 1 }
   }
   let deck
+  function stopForWords() {
+    Object.assign(s, {
+      status: 'finished', problem: '找不到可配對的詞，請更換主題或調整練習長度。',
+      next: Infinity, frozen: 0, countIn: 0, line: 0, rhymeGroup: null, rows: []
+    })
+  }
   function prepare(limit, themes) {
     if (![8, 16, 32, Infinity].includes(limit)) throw Error('無效的練習長度')
-    const nextDeck = createRhymeDeck(cat, {random, themes, limit})
+    const nextDeck = createSingleDeck(lexicon, {random, limit, categoryIds: themes, blockedPairs})
     Object.assign(s, target, {
-      status: 'idle', bars: limit, themes: [...themes], words: nextDeck.next(),
+      status: 'idle', problem: '', bars: limit, themes: [...themes], rhymeGroup: nextDeck.next(),
       group: 0, line: 0, beat: 0, total: 0, trackBeat: 0, countIn: 0,
       start: 0, next: 0, frozen: 0
     })
     deck = nextDeck
+    if (!s.rhymeGroup) return stopForWords()
     prepareRows()
   }
   function reset() {
@@ -29,9 +43,9 @@ export function createPractice(cat, random = Math.random, bars = 16, trackList) 
   }
 
   // The four-row window advances two lines at a time, independently of rhyme changes.
-  function rowsFor(words, group, first, count, number) {
+  function rowsFor({words, groupId}, group, first, count, number) {
     return words.slice(first, first + count).map((word, i) => ({
-      word, group, number: number + i, mode: words.mode, rhymeKey: words.rhymeKey
+      word, group, number: number + i, groupId, colorSlot: group % 2
     }))
   }
   function prepareRows() {
@@ -39,27 +53,25 @@ export function createPractice(cat, random = Math.random, bars = 16, trackList) 
     if (s.bar > s.bars - 2) return
     const first = s.line - s.line % 2
     const number = s.bar - s.line % 2
-    s.rows = rowsFor(s.words, s.group, first, 4, number)
+    s.rows = rowsFor(s.rhymeGroup, s.group, first, 4, number)
     if (s.rows.length === 2) {
-      s.rows.push(...rowsFor(deck.peek(), s.group + 1, 0, 2, number + 2))
+      const upcoming = deck.peek()
+      if (!upcoming) return stopForWords()
+      s.rows.push(...rowsFor(upcoming, s.group + 1, 0, 2, number + 2))
     }
   }
-  prepare(bars, practiceDefaults.themes)
+  prepare(bars, availableCategories(lexicon).map(category => category.id))
 
   function advance(now) {
     if (s.status !== 'running') return
     while (now + 1e-9 >= s.next) {
       s.start = s.next
-      s.bpm = target.bpm
       s.next = s.start + 60 / s.bpm
       s.trackBeat++
       s.beat = (s.beat + 1) % 4
       if (s.countIn) {
         s.countIn--
-        if (!s.countIn) {
-          s.track = target.track
-          if (trackList[s.track].introBeats === undefined) s.trackBeat = 0
-        }
+        if (!s.countIn && trackList[s.track].introBeats === undefined) s.trackBeat = 0
         continue
       }
       s.total++
@@ -73,7 +85,8 @@ export function createPractice(cat, random = Math.random, bars = 16, trackList) 
       }
       s.line++
       if (s.line === s.words.length) {
-        s.words = deck.next()
+        s.rhymeGroup = deck.next()
+        if (!s.rhymeGroup) return stopForWords()
         s.group++
         s.line = 0
       }
@@ -86,6 +99,7 @@ export function createPractice(cat, random = Math.random, bars = 16, trackList) 
   function play(at) {
     if (s.status === 'running') return
     if (s.status === 'finished') reset()
+    if (s.problem) return
     if (s.status === 'idle') s.countIn = trackList[s.track].introBeats ?? 4
     s.status = 'running'
     s.start = at - s.frozen * 60 / s.bpm
@@ -99,9 +113,8 @@ export function createPractice(cat, random = Math.random, bars = 16, trackList) 
     s.status = 'paused'
   }
   function set(key, value) {
-    const ready = s.status === 'idle' || s.status === 'finished'
     if (key === 'bars') {
-      if (!ready) throw Error('無效的練習設定，請在開場前選擇長度')
+      if (!s.ready) throw Error('無效的練習設定，請在開場前選擇長度')
       if (s.bars !== value) prepare(value, s.themes)
       return
     }
@@ -110,36 +123,26 @@ export function createPractice(cat, random = Math.random, bars = 16, trackList) 
     if (!valid) throw Error('無效的練習設定')
     if (key === 'bpm' && s.tempoLocked) return
     if (key === 'track') {
-      if (!ready) throw Error('請在開場前或結束本場後換曲')
+      if (!s.ready) throw Error('請在開場前或結束本場後換曲')
       target.bpm = s.bpm = trackList[value].bpm
     }
-    target[key] = value
-    if (ready) s[key] = value
+    target[key] = s[key] = value
   }
-  function setThemes(names) {
-    if (s.themes.join() === names.join()) return
-    if (s.status === 'idle' || s.status === 'finished') return prepare(s.bars, names)
-    deck.setThemes(names)
-    s.themes = [...names]
-    prepareRows()
+  function setThemes(ids) {
+    if (!s.ready) throw Error('請在開場前或結束本場後更換主題')
+    if (s.themes.length === ids.length && s.themes.every((id, i) => id === ids[i])) return
+    prepare(s.bars, ids)
   }
 
-  // The current beat keeps its duration. Pending tempo changes start on the next beat.
   function endTime() {
     if (s.status !== 'running' || s.bars === Infinity) return Infinity
-    return s.next + (s.countIn + s.bars * 4 - s.total - 1) * 60 / target.bpm
+    return s.next + (s.countIn + s.bars * 4 - s.total - 1) * 60 / s.bpm
   }
 
-  // Count-in handoff and tempo changes share the audio clock.
+  // Only tracks without their own intro need a handoff from the count-in click.
   function transitions() {
-    if (s.status !== 'running' || s.total + 1 >= s.bars * 4) return []
-    const plan = []
-    const swap = s.countIn > 0 && s.audioTrack !== target.track
-    if (s.bpm !== target.bpm && !(swap && s.beat === 3)) {
-      plan.push({at: s.next, track: s.audioTrack, bpm: target.bpm, offset: s.trackBeat + 1})
-    }
-    if (swap) plan.push({at: s.next + (s.countIn - 1) * 60 / target.bpm, track: target.track, bpm: target.bpm, offset: 0})
-    return plan
+    if (s.status !== 'running' || s.audioTrack === s.track) return []
+    return [{at: s.next + (s.countIn - 1) * 60 / s.bpm, track: s.track, bpm: s.bpm, offset: 0}]
   }
   return {s, advance, play, pause, reset, phase, set, setThemes, transitions, endTime}
 }

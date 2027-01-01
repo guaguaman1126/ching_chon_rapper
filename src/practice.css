@@ -4,6 +4,12 @@
   --paper: #fcfbf8;
   --soft: #687a83;
   --line: #c8d2d2;
+  --divider: #d5d9d3;
+  --readonly: #9ca7aa;
+  --readonly-label: #a1aaaa;
+  --control: #fffdf7;
+  --control-height: 58px;
+  --control-radius: 9px;
   --blue: #2368a6;
   --chalk: #f8f7ed;
   --width: 480px;
@@ -25,8 +31,8 @@ button, input {
   background: transparent;
   min-width: 0;
 }
-button, label, summary { cursor: pointer; touch-action: manipulation }
-button, header, h1, nav, .spotlight, .spectrum, .tray, .sounds, .transport, .speed, .dhead, .volume, .example, form, #themeList label {
+button, label { cursor: pointer; touch-action: manipulation }
+button, header, h1, nav, .spotlight, .spectrum, .tray, .sounds, .transport, .speed, .dhead, .volume, form, #themeList label {
   display: flex;
   align-items: center;
 }
@@ -39,7 +45,7 @@ svg:not(h1 svg) {
   width: 22px;
   height: 22px;
   stroke: currentColor;
-  stroke-width: 1.9;
+  stroke-width: 2;
   fill: none;
   stroke-linejoin: round;
   stroke-linecap: round;
@@ -52,11 +58,10 @@ svg.library { position: absolute; height: 0; width: 0 }
   padding-block: max(18px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
   padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
 }
-header { height: 77px; justify-content: space-between; border-bottom: 1px solid var(--line) }
+header { height: 63px; justify-content: space-between }
 h1 { font-size: 21px; gap: 8px }
-nav { margin-right: -5px }
 nav button { width: 32px; height: 44px }
-nav button svg { width: 20px; height: 20px }
+nav button:not(#info) svg { width: 20px; height: 20px }
 #fullscreen { width: 44px }
 .board, [data-group="A"] {
   --accent: #a8d6ff;
@@ -72,8 +77,9 @@ nav button svg { width: 20px; height: 20px }
 }
 .board {
   display: grid;
-  grid-template-rows: minmax(94px, 3fr) auto minmax(165px, 4fr) auto auto;
-  background: linear-gradient(to right, #326456, #28574c 55%, #1c443d);
+  /* 390 × 844: 143px prompt, 4 × 65px rows, 3 gaps and 8px below. */
+  grid-template-rows: minmax(94px, var(--prompt-share, 143fr)) auto minmax(165px, 277fr) auto auto;
+  background: #28574c;
   color: #d0dfd5;
   padding: 0 8px;
   border: 4px solid #87725c;
@@ -81,33 +87,40 @@ nav button svg { width: 20px; height: 20px }
   box-shadow: 0 3px 5px #30291a29;
   container-type: inline-size;
 }
+.board:has(#notice:not(:empty)) { --prompt-share: 119fr }
 .stage {
-  padding-top: 9px;
+  container-type: size;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 5px;
 }
 #rhyme { font-size: 14px; color: var(--accent) }
-.spotlight { gap: 2.42cqw }
-#word { color: var(--chalk); font-size: min(21.21cqw, 80px); font-weight: 700; line-height: 1.18; white-space: nowrap }
-#word[data-count="1"] { min-width: 2em; text-align: center; color: var(--accent) }
-#word[data-count="3"] { font-size: min(17.27cqw, 65px) }
-#word[data-count="4"] { font-size: min(13cqw, 50px) }
-.board[data-interlude="true"] #word { color: #a4e1b6; min-width: 0; font-size: min(11cqw, 36px); text-align: center }
+#rhyme:empty { display: none }
+#groupProgress { display: flex; align-items: center; gap: 5px; height: 17px; flex: none }
+#groupProgress i { width: 20px; height: 5px; border-radius: 3px; background: var(--accent); opacity: .3 }
+#groupProgress i.current { opacity: 1 }
+/* Keep an unscaled word from adding scrollbars while its width is measured. */
+.spotlight { gap: 8px; width: min(100%, 304px); justify-content: center; height: min(97px, 100cqh - 22px); overflow-x: clip }
+#word { display: flex; justify-content: center; min-width: 0; color: var(--accent); font-size: min(25cqw, 82.5px, (100cqh - 22px) / 1.18); font-weight: 700; line-height: 1.18; white-space: nowrap }
+#word > span, .english > span { flex: none }
+/* Keep the natural text width until both waves reach their minimum. */
+.spotlight:has(#word > span) #word { flex: none; max-width: calc(100% - 76px) }
+.spotlight:has(#word > span) #word:has(span[style*="font-size"]) { width: calc(100% - 76px) }
+.spotlight:has(#word > span) .spectrum { flex-shrink: 1; min-width: 30px; height: var(--fitted-wave-height, 66px) }
+#word.compact { font-size: 36px }
+.spotlight:has(.compact) .spectrum { width: 30px; height: 28px }
+.board[data-interlude="true"] #word { color: #a4e1b6; font-size: min(11cqw, 36px); text-align: center }
 .board[data-interlude="true"] #rhyme { color: #a4e1b6 }
 .board[data-interlude="true"] .spectrum { display: none }
-.board[data-interlude="true"] .pulse { background: transparent; box-shadow: none }
-.board[data-interlude="true"] .pulse::after { background: var(--chalk) }
-em { color: var(--accent); font-style: normal }
-.spectrum { width: 18.5cqw; height: min(20cqw, 72px); justify-content: space-between }
+.spectrum { flex: none; width: min(18.5cqw, 61px); height: min(20cqw, 60cqh, 66px); justify-content: space-between }
 .spectrum b { width: 4.3%; border-radius: 3px; background: var(--accent) }
 #waveRight { transform: scaleX(-1) }
 .measure {
   display: grid;
   align-items: center;
-  grid-template-columns: var(--bar-width, 28px) repeat(3, minmax(0, 1fr)) minmax(88px, 36%);
+  grid-template-columns: var(--bar-width, 28px) repeat(3, minmax(0, 1fr)) max(94px, 35.15cqw);
   gap: 4px;
   padding: 0 4px;
   text-align: center;
@@ -123,72 +136,126 @@ em { color: var(--accent); font-style: normal }
 }
 .line {
   height: var(--row);
-  padding-block: 6px;
+  padding-block: 4px;
   margin-bottom: 3px;
   font-size: 14px;
   font-weight: 700;
   color: var(--accent);
   border-radius: 9px;
-  transition: background-color .15s ease-in-out, box-shadow .15s ease-in-out;
 }
-.line.on { background: #315e50; box-shadow: inset 0 0 0 1.6px var(--accent) }
+.line.on {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  border-radius: 8px;
+  color: var(--hit);
+}
 .line span:not(:first-child) { display: flex; height: 100%; align-items: center; justify-content: center; border-radius: 8px }
-.pulse { background: #365f53; box-shadow: inset 0 0 0 .8px #4b7768 }
-.on .pulse { background: #416d5f }
-.pulse::after { content: ""; border-radius: 50%; background: #a3bfb0; width: 6px; height: 6px }
-.target { color: var(--ink); background: var(--tile); box-shadow: inset 0 0 0 1px var(--edge); font-size: min(5.76cqw, 22px) }
-.target em { color: var(--hit) }
+.pulse::after { content: ""; background: url("controls/pulse.svg") no-repeat; width: 6px; height: 6px }
+.target { color: var(--hit); background: var(--tile); box-shadow: inset 0 0 0 1px var(--edge); font-size: min(5.76cqw, 19px); white-space: nowrap }
+.target .wrap { max-width: calc(100% - 8px); white-space: normal; overflow-wrap: anywhere; line-height: 1.1; text-wrap: balance }
 .line .hit { background: var(--hit); color: var(--chalk); box-shadow: none }
-.target.hit { color: var(--tile) }
-.target.hit em { color: var(--chalk) }
-.pulse.hit::after { width: 12px; height: 12px; background: var(--chalk) }
-#notice:not(:empty) { padding-block: 5px; text-align: center; overflow-wrap: anywhere }
+.pulse.hit::after { width: 12px; height: 12px; background-image: url("controls/pulse-hit.svg") }
+#notice:not(:empty) { padding-block: 5px; line-height: 14px; text-align: center; overflow-wrap: anywhere }
+#completion { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
 .tray { height: 20px; background: #a28c71; gap: 8px; padding-right: 10px; justify-content: flex-end }
 .tray i { width: 28px; height: 7px; border-radius: 2px; background: #a8d6ff }
 .tray i:first-child { width: 38px; background: #f9f5e9 }
 .tray i:nth-child(3) { background: #ffb9af }
 .tray i:last-child { width: 37px; height: 10px; background: #675847; border: 1px solid #b6a38c }
-.controls { display: grid; gap: 10px; margin-top: 12px }
-.practice-options { display: grid; grid-template-columns: minmax(0, 1fr) 116px; gap: 8px }
-#theme, #choose, #volumeButton, .speed, #lengthSelect, #endPractice {
-  background: #fffdf7;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  height: 44px;
+.controls { margin-top: 8px; font-size: 18px; font-weight: 700 }
+.practice-options, .sounds {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1px 117px;
+  align-items: center;
+  height: var(--control-height);
+  box-shadow: inset 0 -1px var(--divider);
 }
-#theme, #choose { padding: 0 12px; gap: 8px }
-#theme { font-weight: 700; font-size: 15px; white-space: nowrap; padding: 0 9px; gap: 6px }
-#themeTitle { font-size: 12px; font-weight: 400; color: var(--soft); margin-left: auto; overflow: hidden; text-overflow: ellipsis }
-.note { color: var(--blue) }
-svg.down { width: 14px; height: 14px; color: var(--soft) }
-#practiceLength { position: relative }
-#practiceLength svg { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none }
-#practiceLength .note { left: 9px; width: 19px; height: 19px }
-#practiceLength .down { right: 8px }
-#lengthSelect, #endPractice { font: inherit; font-size: 14px; font-weight: 700; cursor: pointer }
-#lengthSelect { appearance: none; color: var(--ink); width: 100%; padding: 0 22px 0 33px }
-#lengthSelect:disabled { cursor: default; opacity: 1; color: var(--soft) }
-#practiceLength:has(:disabled) .down { display: none }
-#endPractice { color: var(--blue) }
-.sounds { gap: 8px; position: relative }
-#choose { min-width: 0 }
-#trackTitle { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-#choose span:last-child { flex: none }
-#volumePanel { position: absolute; z-index: 2; right: 0; bottom: calc(100% + 8px); width: min(230px, 100%); padding: 12px; background: #fcfbf8; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 4px 12px #0003 }
-#volumePanel .volume { display: flex; flex-wrap: wrap }
-#volumePanel #level { flex: 1 1 100%; order: 1; height: 24px }
-#volumePanel #levelOut { margin-left: auto }
-#choose { flex: 1; justify-content: space-between }
-#choose:disabled .down { visibility: hidden }
-#choose span:last-child { color: var(--soft); font-size: 13px; display: flex; align-items: center; gap: 5px }
-#volumeButton { width: 46px; color: var(--soft) }
-.transport { gap: 10px }
-.speed, #play { height: 62px; border-radius: 32px; font-weight: 700 }
-.speed { flex: 1; justify-content: space-between; font-size: 18px }
-.speed button { height: 100%; width: 40px; font-size: 22px; user-select: none }
-.speed[data-locked="true"] { justify-content: center }
+.practice-options { box-shadow: inset 0 1px var(--line), inset 0 -1px var(--line) }
+.practice-options::before, .sounds::before {
+  content: "";
+  grid-area: 1 / 2;
+  height: 39px;
+  background: var(--divider);
+}
+.practice-options:has(#theme:enabled)::before { background: var(--line) }
+#theme, #practiceLength, #choose {
+  height: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 3px;
+  padding: 0 34px 0 12px;
+  text-align: left;
+  white-space: nowrap;
+}
+#themeTitle, #trackTitle { overflow: hidden; text-overflow: ellipsis }
+.controls small { font-size: 13px; font-weight: 400 }
+#theme:enabled { background: url("controls/down.svg") no-repeat right 10px top 29px }
+#practiceLength { position: relative; padding-inline: 14px 0 }
+#practiceLength:has(:enabled) { background: url("controls/length.svg") no-repeat right top 29px }
+#lengthSelect {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+  width: 100%;
+  padding: 18px 14px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+#practiceLength small { margin-bottom: 25px }
+#theme:disabled, #choose:disabled, #lengthSelect:disabled {
+  opacity: 1;
+  cursor: default;
+  color: var(--readonly);
+  -webkit-text-fill-color: currentColor;
+}
+#theme:disabled small, #choose:disabled small, #practiceLength:has(:disabled) small { color: var(--readonly-label) }
+#endPractice { color: var(--blue); height: 100% }
+.sounds { position: relative; grid-template-columns: minmax(0, 1fr) 1px 58px }
+#choose {
+  padding-left: 52px;
+  font-size: 19px;
+  background: url("controls/record.svg") no-repeat 4px center, url("controls/down.svg") no-repeat right 8px center;
+}
+#choose:disabled { background-image: url("controls/record-locked.svg"), url("controls/down-locked.svg") }
+#volumeButton { height: 100%; color: var(--soft) }
+#volumeButton:not([data-muted="true"]) { background: url("controls/volume.svg") no-repeat center }
+#volumeButton:not([data-muted="true"]) svg { display: none }
+#volumePanel { font-weight: 400; position: absolute; z-index: 2; right: 0; bottom: calc(100% + 8px); width: min(230px, 100%); padding: 12px; background: #fcfbf8; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 4px 12px #0003 }
+#volumePanel strong { display: block; font-size: 14px; margin-bottom: 8px }
+#volumePanel .volume { display: flex }
+#volumePanel #level { min-width: 0; height: 24px }
+.transport { gap: 11px; padding-top: 12px }
+.speed, #play { height: var(--control-height); border-radius: var(--control-radius) }
+.speed {
+  width: min(45%, 158px);
+  justify-content: space-between;
+  text-align: center;
+  border: 1px solid var(--line);
+  background: var(--control);
+  font-size: 26px;
+}
+.speed button { height: 100%; width: 44px; user-select: none }
+.speed button svg, #themes .close svg { width: 18px; height: 18px }
+.speed button:disabled { opacity: 1; color: #c9cfcc }
+.speed[data-locked="true"] { color: var(--readonly); border-color: #e0e3df }
+.speed > div { margin: auto }
+.speed small { font-size: 11px; color: inherit }
+.speed[data-locked="true"] small { color: var(--readonly-label) }
 .primary { background: var(--blue); color: white; border-radius: 26px; height: 48px }
-#play { width: 43%; font-size: 17px }
+#play { flex: 1; gap: 10px }
+#play[data-status]:enabled::before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  background: url("controls/play.svg") no-repeat;
+}
+#play[data-status="running"]:enabled::before { background-image: url("controls/pause.svg") }
 body:has(dialog[open]) { overflow: hidden }
 dialog {
   width: min(100%, var(--width));
@@ -208,22 +275,64 @@ dialog::backdrop { background: rgb(36 59 51 / .42) }
 .dhead, .volume, #themeList label { justify-content: space-between }
 .dhead .close { width: 40px; height: 40px; background: #e6ecea; color: var(--soft); border-radius: 50% }
 h2 { font-size: 23px }
-dialog p, summary { font-size: 15px; color: var(--soft); overflow-wrap: anywhere }
-summary::marker { font-size: 11px }
-details p, details a { display: block; margin: 10px 0; font-size: 14px; line-height: 1.5 }
-details a, #more { color: var(--blue) }
-.example { gap: 12px; padding: 0 12px; font-size: 17px; color: var(--blue); background: #eaf2f8; height: 52px; border-radius: 12px }
-.example b { font-size: 14px }
-#themes { padding: 23px 21px max(25px, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; gap: 12px }
+dialog p { font-size: 15px; color: var(--soft); overflow-wrap: anywhere }
+#more { color: var(--blue) }
+#guide { gap: 0; padding-bottom: max(36px, env(safe-area-inset-bottom)) }
+dialog h3 { font-size: 21px; margin: 0 }
+#guide h3 { margin: 30px 0 35px }
+#guideControls img, .examples { display: block; width: min(100%, 350px); margin: auto; height: auto }
+.examples { container-type: inline-size; aspect-ratio: 350 / 410; text-align: center }
+.example-head, .example-board > div {
+  display: grid;
+  grid-template-columns: 8cqw 1fr 23cqw;
+  align-items: center;
+  column-gap: 1cqw;
+}
+.example-head { padding-inline: 4cqw; height: 11cqw; font-size: 14px; color: var(--soft) }
+.example-head span:first-child { grid-column: 2 }
+.example-board { padding: 1.5cqw 4cqw; border-radius: 9px; color: var(--chalk); background: #28574c }
+.example-board > div { height: 19.4cqw; text-align: left; font-size: 4.28cqw }
+.example-board b { color: var(--accent); text-align: center; font-size: 4cqw }
+.example-board .target { display: grid; place-items: center; height: 16.3cqw; border-radius: 8px; font-size: 5.43cqw }
+.examples > strong { display: block; margin-top: 12.8cqw; color: var(--blue) }
+#guidePages { display: flex; justify-content: center; margin-top: 6px }
+#guidePages button { width: 30px; height: 48px }
+#guidePages button::before { content: ""; background: var(--divider); border-radius: 4px; width: 8px; height: 8px }
+#guidePages [aria-pressed=true]::before { background: var(--blue); width: 18px }
+#about, #license { gap: 12px; padding-bottom: max(54px, env(safe-area-inset-bottom)) }
+.profile { display: grid; justify-items: center; gap: 7px }
+.author-links > * {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  width: 100%;
+  color: inherit;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 700;
+}
+.author-links > a { border-bottom: 1px solid var(--divider) }
+.author-links > a:first-child { min-height: 58px }
+.author-links svg:first-child { color: var(--blue) }
+.author-links svg:last-child { width: 18px; height: 18px; margin-left: auto; color: var(--soft) }
+.author-links small, #credits small { margin-top: 2px; font-size: 13px; font-weight: 400; overflow-wrap: anywhere }
+#credits { display: grid; gap: 8px }
+#credits > div { display: flex; justify-content: space-between; align-items: center; gap: 6px; min-height: 36px }
+#credits a, .music-link, .contact-link { display: flex; align-items: center; justify-content: center; gap: 4px; color: var(--blue); font-weight: 700 }
+#credits a { flex: none; min-width: 90px; min-height: 32px; background: #e8f1fa; font-size: 13px; text-decoration: none; border-radius: 16px }
+#credits a svg, .contact-link svg, .music-link svg:last-child { width: 14px; height: 14px }
+#license div p { font-size: 14px; margin-top: 6px }
+.contact-link { justify-self: start; font-size: 15px; min-height: 28px }
+.music-link { font-size: 14px; gap: 6px; min-height: 30px }
+.music-link svg { width: 18px; height: 18px }
+#themes { padding: 23px 21px max(58px, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; gap: 12px }
 #themes .close { width: 32px; height: 32px }
-#themes p { font-size: 13px }
 #themeList { display: grid; gap: 8px }
 #themeList label { height: 72px; padding: 0 15px; border: 1px solid var(--line); border-radius: 12px }
 #themeList label:has(:checked) { border-color: var(--blue); box-shadow: inset 0 0 0 .5px var(--blue) }
 #themeList input {
   appearance: none;
-  display: grid;
-  place-items: center;
   width: 22px;
   height: 22px;
   margin: 0;
@@ -231,28 +340,23 @@ details a, #more { color: var(--blue) }
   border-radius: 5px;
   cursor: pointer;
 }
-#themeList input:checked { background: var(--blue); border-color: var(--blue) }
-#themeList input:checked::after {
-  content: "";
-  width: 9px;
-  height: 5px;
-  border: solid white;
-  border-width: 0 0 2px 2px;
-  transform: translateY(-1px) rotate(-45deg);
-}
+#themeList input:checked { background: var(--blue) url("controls/check.svg") no-repeat center; border-color: var(--blue) }
 small { display: block; font-size: 12px; color: var(--soft) }
 #themeList small { margin-top: 4px }
 #confirmThemes { height: 52px; font-weight: 700 }
-.song { height: 60px; padding: 0 12px; background: #f2f5f4; border-radius: 14px; border: 1px solid var(--line); gap: 12px; justify-content: flex-start; text-align: left }
-.song strong { font-size: 17px; font-weight: 400 }
-.song small { margin-top: 2px }
-.song .song-check { margin-left: auto; visibility: hidden; flex: none }
-.song[aria-pressed=true] { background: #dceeff; border-color: var(--blue) }
+.song { min-height: 49px; padding: 0 10px; border-bottom: 1px solid var(--line); gap: 10px; justify-content: flex-start; text-align: left }
+.song strong { font-size: 20px; font-weight: 400 }
+.song span small { font-size: 10px }
+.song-bpm { margin-left: auto; white-space: nowrap; font-size: 13px }
+.song .song-check { visibility: hidden; flex: none; width: 18px; height: 18px; padding: 3px; background: var(--blue); color: white; border-radius: 50% }
+.song[aria-pressed=true] { border: 1px solid var(--blue); border-radius: 7px }
 .song[aria-pressed=true] .song-check { visibility: visible }
-.song[aria-pressed=true] small { color: inherit }
-.art { display: grid; place-items: center; width: 44px; height: 44px; flex: none; color: #28574c; border-radius: 9px; background: #e2ede5 }
-.art svg { width: 24px; height: 24px; stroke-width: 1.7 }
-#tracks { gap: 8px }
+.song[aria-pressed=true] .song-bpm { color: var(--blue) }
+.art { display: grid; place-items: center; width: 28px; height: 32px; flex: none; color: #28574c }
+.art svg { width: 24px; height: 24px }
+#tracks { gap: 3px }
+#songs { gap: 8px }
+#songs, #find { padding-bottom: max(52px, env(safe-area-inset-bottom)) }
 .volume { font-size: 15px; gap: 10px }
 #level {
   appearance: none;
@@ -268,14 +372,11 @@ small { display: block; font-size: 12px; color: var(--soft) }
 form { height: 50px; padding: 5px 6px 5px 15px; border: 1px solid var(--line); border-radius: 14px; gap: 8px }
 #phrase { flex: 1; width: 0 }
 form .primary { width: 75px; height: 40px; border-radius: 10px; font-size: 14px; font-weight: 700 }
-.switch { justify-self: start; padding: 3px; gap: 3px; border-radius: 25px; background: #e5ece9 }
-.switch button { width: 54px; height: 33px; font-size: 14px; font-weight: 700; border-radius: 20px; color: var(--soft) }
-.switch [aria-pressed=true] { color: white; background: var(--blue) }
 #variants { display: flex; gap: 6px; flex-wrap: wrap }
 #variants > * { display: grid; place-items: center; font-size: 14px; padding: 0 8px; border-radius: 10px; height: 40px; background: #f2f5f4 }
-#variants span, #variants [aria-pressed=true] { color: var(--blue); background: #dceeff }
+#variants [aria-pressed=true] { color: var(--blue); background: #dceeff }
 #hits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: min(100%, 336px) }
-#hits button { background: #e8f1f7; border-radius: 11px; height: 40px; font-size: min(4.1vw, 16px) }
+#hits button { background: #e8f1f7; border-radius: 11px; min-height: 40px; overflow-wrap: anywhere; font-size: min(4.1vw, 16px) }
 #variants:empty, #hits:empty { display: none }
 #more { justify-self: start; font-size: 15px }
 @media (min-width: 600px) {
@@ -291,17 +392,14 @@ form .primary { width: 75px; height: 40px; border-radius: 10px; font-size: 14px;
   header { height: 61px }
   .stage { gap: 4px; padding-top: 0 }
   #word { font-size: min(21.21cqw, 10vh) }
-  .controls { gap: 8px; margin-top: 8px }
-  .speed, #play { height: 54px }
+  :root { --control-height: 54px }
 }
 @media (min-width: 600px) and (max-height: 610px) {
   .board { height: 345px }
   .app { padding-bottom: max(4px, env(safe-area-inset-bottom)) }
   header { height: 50px }
-  .line { padding-block: 4px }
-  .speed, #play { height: 48px }
+  :root { --control-height: 48px }
   .spectrum { height: 58px }
-  #word[data-count="3"] { font-size: min(17.27cqw, 52px) }
 }
 @media (max-width: 599px) {
   .app {
@@ -309,35 +407,28 @@ form .primary { width: 75px; height: 40px; border-radius: 10px; font-size: 14px;
     grid-template-rows: auto 1fr;
     /* ponytail: stable large viewport; native scrolling reveals the controls. */
     min-height: 100vh;
-    padding-top: max(6px, env(safe-area-max-inset-top, env(safe-area-inset-top, 0px)));
-    padding-bottom: max(12px, env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px)));
+    padding-top: max(6px, min(68px, 50vh - 354px), env(safe-area-max-inset-top, env(safe-area-inset-top, 0px)));
+    padding-bottom: max(12px, min(46px, 50vh - 376px), env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px)));
   }
-  header { height: clamp(50px, 20vw - 14px, 77px) }
+  header { height: clamp(50px, 20vw - 14px, 63px) }
   main { display: grid; grid-template-rows: 1fr auto }
-  .stage { container-type: size; padding-top: 0; gap: 5px }
-  .spotlight { width: 100%; justify-content: center }
-  #word { font-size: clamp(44px, 24px + 27cqh, 25cqw) }
-  #word[data-count="3"] { font-size: clamp(36px, 20px + 22cqh, 20cqw) }
-  #word[data-count="4"] { font-size: clamp(31px, 15px + 17cqh, 15cqw) }
-  .spectrum { height: min(20cqw, 60cqh, 72px) }
-  .line { padding-block: 4px }
-  .controls { gap: 8px; margin-top: 8px }
-  .speed, #play { height: clamp(48px, 14vw, 62px) }
+  :root { --control-height: clamp(48px, 7.5vh, 58px) }
 }
 @media (max-width: 374px) {
-  #theme { padding-inline: 7px; gap: 4px; font-size: 14px }
+  :root { --gutter: 10px }
+  .song { padding-inline: 6px; gap: 6px }
+  .song strong { font-size: 17px }
+  #guide h3 { margin-block: 20px 24px }
+  .practice-options { grid-template-columns: minmax(0, 1fr) 1px 105px }
+  .controls { font-size: 16px }
+  #theme { padding-left: 6px }
+  #practiceLength, #lengthSelect { padding-left: 9px }
+  .speed { font-size: 23px }
+  .speed button { width: 38px }
 }
 @media (max-width: 359px) {
-  :root { --gutter: 10px }
-  .practice-options { grid-template-columns: minmax(0, 1fr) 90px }
-  #practiceLength .note { display: none }
-  #lengthSelect { padding-left: 8px }
-  .speed { font-size: 16px }
-  .speed button { width: 34px }
+  h1 { font-size: 18px; gap: 6px }
   dialog, #themes { padding-inline: 14px }
   #hits { gap: 5px }
   #themeList label { padding-inline: 10px }
-}
-@media (prefers-reduced-motion: reduce) {
-  .line { transition: none }
 }

@@ -6,9 +6,7 @@
   "engines": {"node": ">=20"},
   "scripts": {
     "build": "node tools/build.mjs",
-    "test": "node --test test/lexicon.test.mjs test/practice.test.mjs",
-    "check": "node tools/build.mjs && node tools/diff.mjs && node --test test/lexicon.test.mjs test/practice.test.mjs",
-    "release": "node tools/release.mjs",
-    "diff": "node tools/diff.mjs"
+    "test": "node --test test/lexicon.test.mjs test/practice.test.mjs test/remote-lexicon.test.mjs test/single-deck.test.mjs test/remote-session.test.mjs test/remote-lookup.test.mjs",
+    "check": "npm run build && npm test"
   }
 }

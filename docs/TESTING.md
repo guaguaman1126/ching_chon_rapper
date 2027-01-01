@@ -43,22 +43,40 @@
 
 
 ## 指令
-- npm test：Node 內建測試（test/lexicon.test.mjs、test/practice.test.mjs）。
-- npm run check：建置、分韻差異與測試。原始碼變動後使用此指令。
-- [既有測試紀錄](../dist/test-results.txt) 為交付時的輸出；不等同當前重跑。
+- npm test：執行 Node 測試，涵蓋讀音規則、Supabase 五表、單押抽詞、Session、查詞、音訊及 UI。
+- npm run check：建置與測試。原始碼變動後使用此指令。
+- [既有測試紀錄](verification/legacy-test-results.txt) 為交付時的輸出；不等同當前重跑。
 
 - 獨立音樂校正與接點試聽見 [音樂校正室](../tools/audio-test/README.md)；其 235 ms 為歷史分析候選，正式曲目採使用者確認的 185 ms。
+
+- `node --test test/remote-lexicon.test.mjs`：使用模擬回應離線驗證分頁、資料關聯、索引、失敗與重試。實際連線另以公開金鑰呼叫 `loadLexicon`，比對五表 SQL 筆數、各組及各主題詞數，見 [DATA-002B](verification/2026-12-28-data-002b.md)。
+
+- `node --test test/single-deck.test.mjs`：離線驗證新版單押引擎的組長、主題聯集、中英文、雙向封鎖、預覽、無解與長度。實際詞庫試抽見 [GAME-003](verification/2026-12-28-game-003.md)。小詞庫需驗證 4 詞長跑、6 詞歷史輪替及單韻無解，另以 practice.test.mjs 驗證停止及復原，見 [GAME-002](verification/2026-12-28-game-002.md)。
+
+- `node --test test/remote-session.test.mjs test/remote-lookup.test.mjs` 驗證正式練習與查詞。另以瀏覽器確認載入失敗可重試、空主題隱藏、控制鎖定、暫停及收尾，見 [TECH-001](verification/2026-12-28-tech-001.md)。
 
 ## 回歸驗收
 | 領域 | 必驗項目 |
 |---|---|
 | 詞庫 | ID、TSV、音節、韻母、索引、來源、封鎖配對 |
-| 出題 | 單押 2／4 詞等機率、雙押 2 詞、相鄰末韻、歷史、模式 fallback、15 種主題聯集 |
-| 報表與校對 | 逐詞比對固定種子報表與無限練習，獨立驗證校對頁 AABB 試讀 |
+| 出題 | 可行時單押 2／4 詞等機率、相鄰換韻、重用、封鎖與中英文、非空主題聯集 |
+| 靜態建置 | 確認舊校對頁、詞庫 JSON 及專屬報表從輸出移除，練習首頁及頁首查押韻仍可使用 |
 | 固定長度 | 8/16/32 小節逐拍、精準收尾、連號及末段預覽 |
 | Session | 舊曲 4 預備拍、Nicole Kidman 16 預備拍與最後 4 拍倒數、暫停續播、重練、主題切換、無限循環 |
-| 音訊 | 70/90/110 BPM、Nicole Kidman 70.5 固定 BPM、185 ms 偏移、8 拍局部循環及續播定位、原始 BPM 選曲、場內鎖定、延遲更新、結束排程、按需下載、快取、失敗重試、無音效模式 |
-| UI | 模式高亮、四列動畫、字型、查詞、手機尺寸、安全區、主畫面 100vh 原生捲動、靜態最大安全區、彈窗動態視窗、四列 clip 與下方留白、全螢幕按鈕／系統退出／拒絕回退 |
+| 音訊 | 70/90/110 BPM、Nicole Kidman 70.5 固定 BPM、185 ms 偏移、8 拍局部循環及續播定位、原始 BPM 選曲、場內鎖定、結束恢復調速、結束排程、按需下載、快取、失敗重試、無音效模式 |
+| UI | 控制圖示與 Figma 尺寸、場內按鈕與鍵盤鎖定、音量可調、中英文提示詞自動量寬與大小音波、韻組色、深藍／深紅當前列編號與粉筆白拍點、四拍逐格與暫停保持、長英文縮放及折行、2／4 條進度與完成末條保留、四列動畫、字型、查詞、教學分頁、本站資訊與音樂授權逐層返回、來源外連、手機尺寸、安全區、主畫面 100vh 原生捲動、靜態最大安全區、彈窗動態視窗、四列 clip 與下方留白、全螢幕按鈕／系統退出／拒絕回退 |
+
+## 曲目與輸出比對
+
+變更曲目、音檔或建置流程後，以及發布前，在專案根目錄完成建置後執行以下 PowerShell 指令。這是額外檢查，現行 `npm.cmd run check` 未自動排查多餘檔案。
+
+```powershell
+$expected = (Get-Content -Raw -Encoding UTF8 data/tracks.json | ConvertFrom-Json) | ForEach-Object { "$($_.id).wav" }
+$actual = (Get-ChildItem dist/audio -File -Force).Name
+Compare-Object -ReferenceObject @($expected) -DifferenceObject @($actual) -CaseSensitive
+```
+
+指令成功且無輸出才通過。`<=` 表示缺少登記的音檔，`=>` 表示輸出目錄多出未登記的檔案。記錄差異並在發布前處理。檔名相符仍須另查授權。
 
 ## 驗證狀態
 - 2026-12-26：文件整理時重新執行 npm.cmd run check，建置、分韻差異檢查及 46/46 Node 測試通過（exit 0）。Nicole Kidman 四項專屬測試通過，含 16 拍預備、固定速度、循環位置、續播、固定／無限長度及 UI 原始碼契約；本次未重跑 Chrome 或實機聽感。

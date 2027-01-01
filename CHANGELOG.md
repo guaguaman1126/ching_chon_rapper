@@ -1,10 +1,36 @@
 # Changelog
 
+- 6D 網站同步 Figma，統一 Lucide 圖示，加入兩頁教學、作者與伴奏外連。提示詞依實際寬度調整字級與音波，倒數維持藍紅交替，收尾移除綠板統計文字。
+
 記錄已實作的重要變更；未完成需求見 [ROADMAP](docs/ROADMAP.md)。新版本發布時將 Unreleased 歸入版本與日期。
 
 ## [Unreleased]
 
+- 更新「關於本站」的聯絡信箱。
+
+- 移除雙押、舊 TSV 抽詞、獨立校對頁及報表建置。正式練習與查詞共用 Supabase 單押規則。
+
+- 主提示詞先縮左右音波，到最小尺寸才縮字。
+
+- Figma 完成頁移除小節與總拍數文字，保留粉筆槽及重新開始按鈕。
+
+- Figma 的 WordPrompt 兩組 Compact 變體加入小音波，保留 Regular 原尺寸。
+
+- Figma 移除 203 個過時隱藏物件和 2 個停用屬性。[清理紀錄](docs/verification/2026-12-31-hidden.md)
+
+- Figma 全螢幕頁首補回本站資訊，關閉彈窗後返回全螢幕示意頁。
+
+- Figma 兩套倒數的數字、標題與左右音波同步藍紅交替。
+
+- Figma 一般與 Nicole 倒數共用固定尺寸的數字變體，校正 4 至 1 的字形上下緣。
+
+- Figma 元件頁整理成 7 區，統一 26 個 Lucide 圖示與用途標示，移除 4 個停用主題變體。[驗證紀錄](docs/verification/2026-12-31-components.md)
+
+- 整理 Figma 練習與選單版面，修正教學分頁、返回、換曲及拍點殘留，補上作者網站。網站整合留待 6D。
+
 ### Added
+- GAME-003 完成。新增獨立單押引擎，支援資料庫韻組、主題聯集、中英文混抽及 2／4 詞精準收尾。見[驗證報告](docs/verification/2026-12-28-game-003.md)。
+- DATA-002B 完成。新增獨立 Supabase 詞庫載入、驗證與索引模組及離線測試，已實測分頁、斷線重試與重新載入。見[驗證報告](docs/verification/2026-12-28-data-002b.md)。
 - Nicole Kidman 本機伴奏：70.5 BPM 固定速度、185 ms 第一拍偏移，16 拍預備（12 拍《間奏請稍候》、4 拍倒數）及 8 拍原生循環；支援暫停續播、固定／無限長度，保留完整 32 小節的轉換後 PCM 音檔；自動化驗證及待實機項目見 docs/TESTING.md，授權限制見 docs/DEPLOYMENT.md。
 - 新增 Loop37（90 BPM）與 Lo-fi Hip Hop（72 BPM）外部伴奏，沿用即時調速；曲目清單支援擴充。
 - 支援 Fullscreen API 的瀏覽器新增頁首全螢幕切換；系統退出同步圖示，拒絕請求時保留一般瀏覽模式。
@@ -14,6 +40,15 @@
 - Google Fonts 昭源環方（Chiron GoRound TC，400、700）支援跨裝置字型與注音。
 
 ### Changed
+- 採用 Lucide 作為標準圖示庫。Figma 與前端的 Beat 選單同步更新 Hip-Hop、Nicole Kidman、Old School、Trap 和 Lo-fi 圖示，補上設計規範與授權。見[驗證紀錄](docs/verification/2026-12-30-lucide-icons.md)。
+- UI-002D 更新主題與 Beat 面板、音量滑桿及說明，查詞僅在有多個讀音候選時顯示韻組切換。見[驗證紀錄](docs/verification/2026-12-30-ui-002d.md)。
+- UI-002C 固定四列預覽，每兩小節以 350 ms ease-in-out 向上滑動並淡入淡出，末段固定四列。見[驗證報告](docs/verification/2026-12-30-ui-002c.md)。
+- UI-002B 依 Figma 更新綠板、整詞預覽和四拍高亮，當前列使用淺藍底深藍編號或淺紅底深紅編號，暫停保留拍點，長英文自適應。見[驗證報告](docs/verification/2026-12-29-ui-002b.md)。
+- UI-002A 依 Figma 更新練習控制列，場內鎖定速度並保留音量調整。同步補上提示詞整詞色與 2／4 詞進度短線，完成時保留末條亮線。見[驗證報告](docs/verification/2026-12-28-ui-002a.md)。
+- TECH-001 練習與查詞改用 Supabase 單押詞庫，支援載入失敗重試、隱藏空主題和場內鎖定。見[驗證報告](docs/verification/2026-12-28-tech-001.md)。
+- GAME-002 完成。新版單押引擎支援小詞庫循環重用。現行練習無解時停止音訊與出題，提示調整設定。見[驗證報告](docs/verification/2026-12-28-game-002.md)。
+- DATA-002A 完成。Supabase 五張詞庫表開放唯讀查詢，已核對權限、資料完整性及分頁。見[驗證報告](docs/verification/2026-12-28-data-002a.md)。
+- 補充練習快捷鍵、曲目維護與發布前的音檔比對流程，修正技術決策表格。詳見 [文件驗證報告](docs/verification/2026-12-28-doc-maintenance.md)。
 - Figma 色彩系統移除已無引用的 BPM Control 集合，Foundations 改為實際元件配色驗收頁，去除重複色票及手動 HEX 標註；未變更前端。驗證見 [報告](docs/verification/2026-12-27-figma-color-foundations.md)。
 - 伴奏改為獨立 WAV 按需載入，開始前等待音訊並快取，不再內嵌 Base64。
 - 擴充四首外部伴奏並移除三首古典曲；統一 PCM WAV、曲風圖示與 JSON 來源管理，預設 Hip-Hop。

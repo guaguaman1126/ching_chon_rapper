@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="828" height="686" viewBox="0 0 828 686" role="img" aria-labelledby="title desc">
+<title id="title">好韻旺旺來｜歌曲版權提醒與關於作者</title>
+<desc id="desc">左側為 Beat 清單開啟的歌曲版權提醒，右側為玩法說明開啟的作者資訊。這是無音訊的介面預覽。</desc>
+<style>
+text{font-family:"Chiron GoRound TC","Microsoft JhengHei",sans-serif;fill:#253d50}
+.label{font-size:13px;fill:#627783}.body{font-size:14px}.title{font-size:23px;font-weight:700}.sub{font-size:15px;font-weight:700}.blue{fill:#2368a6}.white{fill:#fff}.muted{fill:#627783}.warn{fill:#784c17}
+</style>
+<defs>
+<g id="backdrop">
+<rect width="390" height="629" rx="18" fill="#f9f8f4"/>
+<text x="20" y="40" font-size="19" font-weight="700">好韻旺旺來</text>
+<rect x="18" y="56" width="354" height="414" rx="5" fill="#28574c" stroke="#a99376" stroke-width="3"/>
+<text x="195" y="147" text-anchor="middle" font-size="58" font-weight="700" style="fill:#a8d6ff">夜唱</text>
+<path d="M44 185h302M44 227h302M44 269h302" stroke="#c1d2c7" stroke-opacity=".34"/>
+<rect width="390" height="629" rx="18" fill="#243b33" opacity=".42"/>
+</g>
+<g id="close"><circle r="20" fill="#e6ecea"/><path d="m-5-5 10 10m0-10-10 10" stroke="#627783" stroke-width="1.6" stroke-linecap="round"/></g>
+</defs>
+<text x="16" y="26" class="label">Beat 清單 → 曲目旁的資訊按鈕</text>
+<text x="422" y="26" class="label">玩法說明 → 關於作者</text>
+<g transform="translate(16 40)">
+<use href="#backdrop"/>
+<rect y="204" width="390" height="425" rx="24" fill="#fff" stroke="#d4dad5"/>
+<text x="20" y="244" class="title">歌曲版權提醒</text><use href="#close" x="350" y="234"/>
+<text x="20" y="280" class="sub">Nicole Kidman</text>
+<text x="20" y="301" class="label">ADÉLA · 70.5 BPM</text>
+<rect x="20" y="320" width="350" height="91" rx="12" fill="#fbf2df"/>
+<g transform="translate(33 334)" fill="none" stroke="#784c17" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2 19 18H1Z M10 7v5m0 3h.01"/></g>
+<text x="62" y="350" class="sub warn">公開使用授權尚未確認</text>
+<text x="34" y="375" class="body warn">此伴奏目前僅供本機測試。</text>
+<text x="34" y="395" class="body warn">確認授權前，勿用於公開版本。</text>
+<text x="20" y="438" class="label">專案登記來源</text>
+<text x="20" y="460" class="body">ADÉLA · NICOLE KIDMAN (HQ INSTRUMENTAL)</text>
+<text x="20" y="484" class="label">演出者依來源檔名，伴奏版本權利人待確認。</text>
+<rect x="20" y="553" width="350" height="48" rx="24" fill="#2368a6"/>
+<text x="195" y="583" text-anchor="middle" class="body white">返回 Beat 清單</text>
+</g>
+<g transform="translate(422 40)">
+<use href="#backdrop"/>
+<rect y="204" width="390" height="425" rx="24" fill="#fff" stroke="#d4dad5"/>
+<text x="20" y="244" class="title">關於作者</text><use href="#close" x="350" y="234"/>
+<rect x="20" y="267" width="350" height="100" rx="12" fill="#edf4f1"/>
+<g transform="translate(36 285)" fill="none" stroke="#28574c" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="6" r="4"/><path d="M2 21v-2a8 8 0 0 1 16 0v2"/></g>
+<text x="68" y="299" class="label">遊戲製作</text>
+<text x="68" y="331" class="title">呱呱人</text>
+<text x="20" y="404" class="sub">伴奏來源與授權</text>
+<text x="20" y="428" class="body">演出者、素材來源與授權狀態依曲目標示。</text>
+<text x="20" y="450" class="body">可從 Beat 清單查看每首曲目的資訊。</text>
+<path d="M20 477h350" stroke="#d4dad5"/>
+<text x="20" y="504" class="sub">詞庫來源</text>
+<text x="20" y="527" class="body muted">部分詞彙與注音來自國教院 TBCL 華語文詞表。</text>
+<rect x="20" y="553" width="350" height="48" rx="24" fill="#2368a6"/>
+<text x="195" y="583" text-anchor="middle" class="body white">返回玩法說明</text>
+</g>
+</svg>

@@ -1,19 +1,18 @@
-import {readFileSync as readTrackFile} from 'node:fs'
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {readFileSync} from 'node:fs'
 import {Script} from 'node:vm'
-import {db,config,read} from '../tools/io.mjs'
-import {catalog,randomSeed,canPair,compile} from '../src/core.mjs'
-import {createPractice as makePractice} from '../src/session.mjs'
-const trackList = JSON.parse(readTrackFile(new URL('../data/tracks.json', import.meta.url)))
-const createPractice = (cat, random, bars) => makePractice(cat, random, bars, trackList)
-import {createRhymeDeck,themeWords,DOUBLE_PROBABILITY} from '../src/rhymes.mjs'
+import {read} from '../tools/io.mjs'
+import {createRemotePractice} from '../src/session.mjs'
+import {randomSeed} from '../src/core.mjs'
 import {LoopPlayer,unpackClip,clipGrid,clipOffset} from '../src/audio.mjs'
-import {createLookup} from '../src/lookup.mjs'
 
-const cat = catalog(db)
-const newSession = bars => createPractice(cat, randomSeed(204), bars)
+const trackList = JSON.parse(read('data/tracks.json'))
+const groups = new Map([[1,['花','家','瓜','沙']],[2,['飛','追','杯','推']]].map(([id,texts]) =>
+  [id,{id,words:texts.map(text=>({id:text,text,rhyme_group:id,is_chinese:true}))}]))
+const words = [...groups.values()].flatMap(group=>group.words)
+const categories = new Map([[1,{id:1,name:'練習',words}]])
+const newSession = bars => createRemotePractice({groups,categories}, randomSeed(204), bars, trackList)
 // Existing beat timelines start at the first practice bar.
 function startOnFirstBar(p, at = 0) {
   p.play(at - 4 * 60 / p.s.bpm)
@@ -22,272 +21,6 @@ function startOnFirstBar(p, at = 0) {
 const near = (x, y) => assert.ok(Math.abs(x-y)<1e-7, x+' != '+y)
 const word = ({s}) => s.words[s.line].text
 const visible = ({s}) => s.rows.map(row => row.word.text)
-const tiny = (...names) => catalog(compile(db.words.filter(w => names.includes(w.text)), config))
-
-test('首組單押按等寬區間抽 2、4 句，預覽可重讀，開場與播放一致', () => {
-  for (const [value, count] of [[0,2],[1/3,2],[.4999,2],[.5,4],[2/3,4],[.999,4]]) {
-    // First draw chooses single rhyme, second draw chooses its length.
-    let draw = 0
-    const session = createPractice(cat, () => draw++ === 1 ? value : .75)
-    assert.equal(session.s.bpm, 90)
-    assert.equal(session.s.mode, 'single')
-    assert.equal(session.s.words.length, count)
-    const rows = visible(session)
-    assert.deepEqual(rows.slice(0,count), session.s.words.map(w => w.text))
-    session.play(124)
-    assert.equal(word(session), rows[0])
-  }
-  let calls = 0
-  const deck = createRhymeDeck(cat, {random: () => { calls++; return .2 }})
-  const first = deck.peek()
-  assert.equal(first.mode, 'double')
-  assert.equal(first.rhymeKey, first[0].double)
-  const before = calls
-  const copy = deck.peek()
-  copy.pop()
-  copy.mode = 'single'
-  copy.rhymeKey = ''
-  assert.deepEqual(deck.next(), first)
-  assert.equal(calls, before)
-})
-
-test('開場依抽中模式驗證，機率可調整，單雙押都能連續出現', () => {
-  assert.equal(DOUBLE_PROBABILITY, .5)
-  for (const [probability, value, mode] of [[.5,.499,'double'],[.5,.5,'single'],[.8,.7,'double'],[.1,.2,'single']]) {
-    const deck = createRhymeDeck(cat, {random: () => value, doubleProbability: probability})
-    let previous = null
-    for (let i = 0; i < 2; i++) {
-      const group = deck.next()
-      assert.equal(group.mode, mode)
-      assert.equal(group.rhymeKey, group[0][mode])
-      assert.notEqual(group[0].single, previous)
-      previous = group[0].single
-      if (mode === 'double') assert.equal(group.length, 2)
-      for (let j = 0; j < group.length; j += 2) assert.ok(canPair(db, mode, group[j], group[j+1]))
-    }
-  }
-  for (const doubleProbability of [-.01,1.01,NaN]) {
-    assert.throws(() => createRhymeDeck(cat, {doubleProbability}), /機率/)
-  }
-})
-
-test('開場使用一般抽詞，1000 個種子無固定首詞', () => {
-  const counts = new Map()
-  for (let seed = 1; seed <= 1000; seed++) {
-    const p = createPractice(cat, randomSeed(seed))
-    const first = word(p)
-    counts.set(first, (counts.get(first) ?? 0) + 1)
-  }
-  assert.ok(counts.size > 100)
-  assert.ok(Math.max(...counts.values()) < 100)
-  console.log('開場統計', {distinct: counts.size, night: counts.get('夜唱') ?? 0, max: Math.max(...counts.values())})
-})
-
-test('連抽 1,500 組單押，兩種長度均衡，整組同韻、相鄰換韻，每對合法，連續 120 詞不重複', () => {
-  const deck = createRhymeDeck(cat, {random: randomSeed(745), doubleProbability: 0})
-  const counts = {2:0,4:0}
-  const history = []
-  let last = null
-  for (let i = 0; i < 1500; i++) {
-    const group = deck.next()
-    assert.equal(group.mode, 'single')
-    assert.ok([2,4].includes(group.length))
-    counts[group.length]++
-    assert.notEqual(group[0].single, last)
-    last = group[0].single
-    group.forEach((w, j) => {
-      assert.equal(w.single, last)
-      assert.ok(!history.slice(-119).includes(w.id))
-      history.push(w.id)
-      if (j % 2) assert.ok(canPair(db, 'single', group[j-1], w))
-    })
-  }
-  for (const count of Object.values(counts)) assert.ok(Math.abs(count / 1500 - .5) < .05)
-})
-
-test('可配對數量限制組長，排除孤詞、相同末字與封鎖詞對', () => {
-  const few = tiny('夜唱','限動','失控','開麥','彩排','不用彩排')
-  const deck = createRhymeDeck(few, {random: () => .999})
-  const drawn = [...deck.next(), ...deck.next()]
-  assert.equal(drawn.length, 4)
-  assert.equal(new Set(drawn.map(w => w.single)).size, 2)
-  assert.ok(!drawn.some(w => w.text === '夜唱'))
-  const four = tiny('開麥','彩排','上台','再來','夜唱')
-  assert.equal(createRhymeDeck(four, {random: () => .999}).next().length, 4)
-  const blocked = compile(few.db.words, {...config,blockedPairs:[['失控','限動']]})
-  const only = createRhymeDeck(catalog(blocked))
-  assert.equal(only.next()[0].single, 'ㄞ')
-  assert.throws(() => only.next(), /末韻不足/)
-})
-
-test('雙押不足時改用單押，主題、共用歷史、末韻與封鎖規則同時有效', () => {
-  const small = tiny('夜唱','不散場','開麥','彩排','不用彩排','結帳','下班','吃大餐')
-  const deck = createRhymeDeck(small, {
-    doubleProbability: 1, themes: ['diva']
-  })
-  const first = deck.next()
-  assert.equal(first.mode, 'double')
-  assert.ok(canPair(small.db, 'double', ...first))
-  assert.equal(first[0].single, 'ㄞ')
-  const second = deck.next()
-  assert.equal(second.mode, 'single')
-  assert.deepEqual(new Set(second.map(w => w.text)), new Set(['夜唱','不散場']))
-  assert.throws(() => deck.next(), /末韻不足/)
-  const restricted = compile(tiny('開麥','彩排','下班','吃大餐').db.words,
-    {...config,blockedPairs:[['開麥','彩排']]})
-  const fallback = createRhymeDeck(catalog(restricted), {doubleProbability: 1}).next()
-  assert.equal(fallback.mode, 'single')
-  assert.equal(fallback.rhymeKey, 'ㄢ')
-})
-
-test('單雙押之間也要換末韻，兩個雙押鍵即使第一字不同也不能連押同一末韻', () => {
-  const small = tiny('開麥','彩排','後台','走拍','夜唱','結帳')
-  for (const [first, second] of [['single','double'], ['double','single'], ['double','double'], ['single','single']]) {
-    let mode = first
-    const deck = createRhymeDeck(small, {random: () => mode === 'double' ? 0 : .5})
-    const a = deck.next()
-    mode = second
-    const b = deck.next()
-    assert.equal(a.mode, first)
-    assert.equal(a.rhymeKey, a[0][first])
-    assert.equal(b.mode, second)
-    assert.notEqual(b[0].single, a[0].single)
-  }
-})
-
-test('固定題數精準收尾，預留其他韻腳做間隔，無解或奇數明確回報', () => {
-  const small = tiny('夜唱','全場','散場','登場','開唱','追上','下班','吃大餐')
-  for (const limit of [0,2,4,6,8]) {
-    for (let seed = 1; seed <= 30; seed++) {
-      const deck = createRhymeDeck(small, {limit,random:randomSeed(seed)})
-      const used = new Set()
-      let last = null
-      while (used.size < limit) {
-        const group = deck.next()
-        assert.ok([2,4].includes(group.length))
-        if (group.mode === 'double') assert.equal(group.length, 2)
-        assert.notEqual(group[0].single, last)
-        last = group[0].single
-        for (const w of group) {
-          assert.ok(!used.has(w.id))
-          used.add(w.id)
-        }
-      }
-      assert.equal(used.size, limit)
-      assert.equal(deck.peek(), null)
-      assert.equal(deck.next(), null)
-    }
-  }
-  assert.throws(() => createRhymeDeck(small, {limit: 3}), /偶數/)
-  assert.throws(() => createRhymeDeck(small, {limit: 12}).next(), /末韻不足/)
-})
-
-test('同末韻三對必須拆組，不能先用掉唯一的換韻機會', () => {
-  const same = ['夜唱','全場','散場','登場','開唱','追上']
-  assert.throws(() => createRhymeDeck(tiny(...same), {limit: 6}).next(), /末韻不足/)
-  const separator = ['下班','吃大餐']
-  const deck = createRhymeDeck(tiny(...same, ...separator), {
-    limit: 8, random: () => 0, doubleProbability: 0
-  })
-  const groups = [deck.next(), deck.next(), deck.next()]
-  assert.deepEqual(groups.map(g => g.rhymeKey), ['ㄤ','ㄢ','ㄤ'])
-  assert.deepEqual(groups.map(g => g.length), [2,2,4])
-  assert.equal(deck.next(), null)
-})
-
-test('固定關卡拒絕會耗盡稀有末字的雙押，封鎖配對有其他解時能重配', () => {
-  // Taking 開麥／彩排 leaves two 台 suffixes. A six-word level needs both ㄞ pairs.
-  const small = tiny('開麥','彩排','上台','下台','下班','吃大餐')
-  const restricted = compile(tiny('開麥','彩排','上台','再來').db.words,
-    {...config,blockedPairs:[['上台','再來']]})
-  for (let seed = 0; seed < 30; seed++) {
-    const deck = createRhymeDeck(small, {
-      limit: 6, random: randomSeed(seed), doubleProbability: 1
-    })
-    const groups = []
-    while (deck.peek()) {
-      const group = deck.next()
-      assert.equal(group.mode, 'single')
-      assert.notEqual(group.rhymeKey, groups.at(-1)?.rhymeKey)
-      for (let j = 0; j < group.length; j += 2) {
-        assert.ok(canPair(small.db, 'single', group[j], group[j+1]))
-      }
-      groups.push(group)
-    }
-    assert.equal(groups.flat().length, 6)
-    assert.deepEqual(new Set(groups.flat()), new Set(small.db.words))
-    assert.equal(deck.next(), null)
-    const four = createRhymeDeck(catalog(restricted), {limit: 4, random: randomSeed(seed)}).next()
-    assert.equal(four.length, 4)
-    assert.equal(four.mode, 'single')
-    assert.ok(canPair(restricted, 'single', four[0], four[1]))
-    assert.ok(canPair(restricted, 'single', four[2], four[3]))
-  }
-})
-
-test('固定題數混合出題，預覽與實際出詞一致，只取剩餘題數可完成的組長', () => {
-  const modes = new Set()
-  for (const limit of [8,16,20,32,48,120]) {
-    const deck = createRhymeDeck(cat, {limit, random: randomSeed(limit)})
-    const ids = new Set()
-    let last = null
-    while (ids.size < limit) {
-      const preview = deck.peek()
-      const group = deck.next()
-      assert.deepEqual(group, preview)
-      modes.add(group.mode)
-      assert.ok(group.mode === 'double' ? group.length === 2 : [2,4].includes(group.length))
-      assert.notEqual(group[0].single, last)
-      last = group[0].single
-      for (const [j, w] of group.entries()) {
-        assert.equal(w[group.mode], group.rhymeKey)
-        if (j % 2) assert.ok(canPair(db, group.mode, group[j-1], w))
-        assert.ok(!ids.has(w.id))
-        ids.add(w.id)
-      }
-    }
-    assert.equal(ids.size, limit)
-    assert.equal(deck.peek(), null)
-    assert.equal(deck.next(), null)
-  }
-  assert.deepEqual(modes, new Set(['single', 'double']))
-})
-
-test('四拍預備不消耗小節或詞，暫停、調速後仍在倒數結束時開始', () => {
-  const p = newSession(), {s} = p
-  const preview = s.rows
-  p.play(0)
-  const click = JSON.parse(read('data/tracks.json')).findIndex(t => t.id === 'click')
-  assert.equal(s.audioTrack,click)
-  near(p.transitions()[0].at,4*60/90)
-  near(p.endTime(),68*60/90)
-  for (const n of [4,3,2,1]) {
-    assert.equal(s.countIn,n)
-    assert.equal(s.total,0)
-    assert.equal(s.rows,preview)
-    if (n === 3) {
-      p.pause(s.start+30/90)
-      p.set('bpm',100)
-      assert.throws(() => p.set('track',2), /換曲/)
-      p.play(10)
-      assert.equal(s.countIn,3)
-      near(s.next,10+30/90)
-      const [tempo, song] = p.transitions()
-      assert.equal(tempo.track,click)
-      assert.equal(song.track,0)
-      near(song.at,s.next+2*60/100)
-      near(p.endTime(),song.at+64*60/100)
-    }
-    p.advance(s.next)
-  }
-  assert.deepEqual([s.countIn,s.bar,s.total,s.beat,s.trackBeat,s.audioTrack],[0,1,0,0,0,0])
-  assert.equal(word(p),preview[0].word.text)
-  p.advance(p.endTime())
-  assert.equal(s.total,64)
-  p.play(100)
-  assert.equal(s.countIn,4)
-})
-
 test('預設 16 小節，練習長度只在開場前選擇，暫停續播不會重抽或歸零', () => {
   const p = newSession(), {s} = p
   assert.equal(s.bars,16)
@@ -313,120 +46,7 @@ test('預設 16 小節，練習長度只在開場前選擇，暫停續播不會�
   assert.equal(s.bar,4)
 })
 
-test('8、16、32 小節各主題組合逐拍驗收，最後一小節到達底列便固定四列，不超抽', () => {
-  const topics = ['default','meme','diva','kids']
-  for (const limit of [8,16,32]) {
-    for (let mask=1; mask<16; mask++) {
-      const rng = randomSeed(limit*100 + mask)
-      let draws = 0
-      const p = createPractice(cat, () => { draws++; return rng() })
-      const {s} = p
-      p.set('bars',limit)
-      p.setThemes(topics.filter((_,i) => mask & (1<<i)))
-      p.set('bpm',[70,90,110][mask%3])
-      const start = 10, step = 60/s.bpm, end = start + limit*4*step
-      startOnFirstBar(p,start)
-      near(p.endTime(),end)
-      let lastPairDraws, lastWord
-      const seen = new Set()
-      for (let i=0; i<limit; i++) {
-        const first = Math.min(i - i%2 + 1,limit-3)
-        const numbers = [first,first+1,first+2,first+3]
-        const rows = s.rows
-        assert.deepEqual(rows.map(r => r.number),numbers)
-        assert.equal(s.bar,i+1)
-        assert.equal(rows[s.bar-first].word,s.words[s.line])
-        assert.equal(rows[s.bar-first].mode,s.mode)
-        assert.ok(s.words.length + i - s.line <= limit)
-        assert.ok(!seen.has(word(p)))
-        seen.add(word(p))
-        if (i === limit-4) lastPairDraws = draws
-        lastWord = word(p)
-        for (let beat=0; beat<4; beat++) {
-          p.advance(start + (i*4+beat+1)*step - .0001)
-          assert.equal(s.status,'running')
-          assert.equal(s.total,i*4+beat)
-          assert.equal(s.beat,beat)
-          assert.equal(s.rows,rows)
-          assert.equal(word(p),lastWord)
-        }
-        p.advance(start + (i+1)*4*step)
-        if (i>=limit-4) assert.equal(s.rows,rows)
-        else if (i%2) assert.deepEqual(s.rows.slice(0,2),rows.slice(2))
-      }
-      assert.equal(s.status,'finished')
-      near(s.start,end)
-      assert.equal(s.next,Infinity)
-      assert.deepEqual(p.transitions(),[])
-      p.advance(end+1000)
-      p.pause(end+1000)
-      assert.equal(s.status,'finished')
-      assert.equal(s.total,limit*4)
-      assert.equal(s.bar,limit)
-      assert.equal(word(p),lastWord)
-      assert.equal(draws,lastPairDraws)
-      assert.deepEqual(s.rows.map(r=>r.number),[limit-3,limit-2,limit-1,limit])
-    }
-  }
-})
-
-test('最後一小節調速、鎖定換曲、暫停及延遲更新都不排入下一小節', () => {
-  const p = newSession(), {s} = p
-  startOnFirstBar(p)
-  p.advance(60*60/90)
-  assert.equal(s.bar,16)
-  assert.throws(() => p.set('track',2), /換曲/)
-  p.set('bpm',110)
-  const deadline = s.next + 3*60/110
-  near(p.endTime(),deadline)
-  assert.deepEqual(p.transitions(),[{at:s.next,track:0,bpm:110,offset:61}])
-  p.pause(deadline - .5*60/110)
-  assert.equal(s.total,63)
-  near(s.frozen,.5)
-  const last = word(p)
-  p.set('bpm',75)
-  p.play(80)
-  assert.deepEqual(p.transitions(),[])
-  near(p.endTime(),80+.5*60/110)
-  p.pause(p.endTime())
-  assert.equal(s.status,'finished')
-  assert.equal(s.total,64)
-  assert.equal(s.track,0)
-  assert.equal(word(p),last)
-  const deckWords = s.words
-  p.play(100)
-  assert.notEqual(s.words,deckWords)
-  assert.deepEqual([s.bar,s.line,s.group,s.total,s.beat,s.trackBeat,s.frozen],[1,0,0,0,0,0,0])
-  assert.deepEqual(s.rows.map(r=>r.number),[1,2,3,4])
-  assert.deepEqual([s.bpm,s.track,s.bars],[75,0,16])
-  p.advance(1000)
-  assert.equal(s.status,'finished')
-  assert.equal(s.total,64)
-  p.set('bars',32)
-  assert.deepEqual([s.status,s.bars,s.bar,s.total],['idle',32,1,0])
-})
-
-test('無限循環可跨過 32 小節，手動結束後從第 1 小節重建預覽和抽詞歷史', () => {
-  const p = createPractice(cat,()=>.99)
-  p.set('bars',Infinity)
-  startOnFirstBar(p)
-  assert.equal(p.endTime(),Infinity)
-  p.advance(400*60/90)
-  assert.deepEqual([p.s.status,p.s.bar,p.s.total],['running',101,400])
-  assert.deepEqual(p.s.rows.map(r=>r.number),[101,102,103,104])
-  p.pause(p.s.start+.1)
-  p.reset()
-  assert.deepEqual([p.s.status,p.s.bar,p.s.total,p.s.frozen],['idle',1,0,0])
-  assert.equal(p.s.bars,Infinity)
-  assert.deepEqual(p.s.rows.map(r=>r.number),[1,2,3,4])
-  assert.deepEqual(visible(p).slice(0,2),p.s.words.slice(0,2).map(w=>w.text))
-  p.set('bars',8)
-  p.play(400)
-  p.advance(500)
-  assert.equal(p.s.total,32)
-})
-
-test('音訊依最後一拍排程停止，調速會更新停止時間，無限模式不排終點', () => {
+test('音訊依最後一拍排程停止，無限模式不排終點', () => {
   const player = new LoopPlayer([])
   const stops = [], fades = []
   const gain = {cancelScheduledValues(){},setValueAtTime(){},linearRampToValueAtTime(v,t){fades.push([v,t])}}
@@ -436,19 +56,14 @@ test('音訊依最後一拍排程停止，調速會更新停止時間，無限�
   startOnFirstBar(p)
   player.plan(p.transitions(),0,p.endTime())
   near(stops[0],64*60/90)
-  p.set('bpm',75)
-  player.load = () => {}
-  player.start = change => player.voices.push({...change,gain,src:{stop:t=>stops.push(t)}})
-  player.plan(p.transitions(),.1,p.endTime())
-  assert.deepEqual(stops.slice(1),[p.endTime(),p.endTime()])
   assert.deepEqual(fades.at(-1),[0,p.endTime()])
   player.ctx.currentTime = p.endTime()+1
   player.halt()
-  assert.equal(stops.length,3)
   assert.equal(player.voices.length,0)
-  player.start({at:60})
+  player.voices = [{at:60,gain,src:{stop:t=>stops.push(t)}}]
+  const previous = stops.length
   player.plan([],60,Infinity)
-  assert.equal(stops.length,3)
+  assert.equal(stops.length,previous)
 })
 
 test('三種速度均在第 4 拍結束才換詞，第一句後保持四列，第二句後上移兩列', () => {
@@ -474,107 +89,6 @@ test('三種速度均在第 4 拍結束才換詞，第一句後保持四列，�
   }
 })
 
-test('四句跨組捲動維持組別與編號，切換主題到下一組生效', () => {
-  const p = createPractice(cat, () => .99)
-  const labels = () => p.s.rows.map(r => [r.group, r.number])
-  assert.deepEqual(labels(), [[0,1],[0,2],[0,3],[0,4]])
-  startOnFirstBar(p)
-  p.advance(8*60/90)
-  assert.deepEqual(labels(), [[0,3],[0,4],[1,5],[1,6]])
-  const previous = p.s.words
-  p.setThemes(['kids'])
-  assert.deepEqual(p.s.words, previous)
-  const preview = visible(p).slice(2)
-  p.advance(16*60/90)
-  assert.deepEqual(visible(p).slice(0,2), preview)
-  assert.deepEqual(labels(), [[1,5],[1,6],[1,7],[1,8]])
-  p.advance(24*60/90)
-  assert.deepEqual(labels(), [[1,7],[1,8],[2,9],[2,10]])
-  const kids = new Set(themeWords(cat, ['kids']))
-  assert.ok(p.s.words.every(w => kids.has(w)))
-  assert.notEqual(p.s.words[0].single, previous[0].single)
-  assert.throws(() => p.setThemes([]), /至少/)
-  assert.throws(() => p.set('mode','double'), /無效/)
-  assert.throws(() => p.set('bars',4), /無效/)
-})
-
-test('預覽各列使用所屬組的模式與韻腳，暫停和跨組後仍與預告相同', () => {
-  const p = newSession(Infinity)
-  const {s} = p
-  const transitions = new Set()
-  startOnFirstBar(p)
-  for (let i = 0; i < 100; i++) {
-    const preview = s.rows.slice(2)
-    const mode = s.mode
-    for (const row of s.rows) {
-      assert.equal(row.rhymeKey, row.word[row.mode])
-      if (row.group === s.group) assert.equal(row.mode, s.mode)
-    }
-    const pauseAt = s.next + 6.5 * 60 / s.bpm
-    p.pause(pauseAt)
-    near(s.frozen, .5)
-    assert.equal(s.mode, mode)
-    assert.deepEqual(s.rows.slice(2), preview)
-    p.play(pauseAt + 10)
-    p.advance(s.next)
-    assert.deepEqual(s.rows.slice(0,2), preview)
-    assert.equal(s.mode, preview[0].mode)
-    assert.equal(s.rhymeKey, preview[0].rhymeKey)
-    if (s.line === 0) transitions.add(mode + '-' + s.mode)
-  }
-  assert.deepEqual(transitions, new Set(['single-single','single-double','double-single','double-double']))
-})
-
-test('15 種非空主題組合各跑 1,000 組，兩模式共用歷史、末韻限制與主題聯集', () => {
-  const themes = ['default','meme','diva','kids']
-  const groups = {single: 0, double: 0}
-  const words = {single: 0, double: 0}
-  const lengths = {2: 0, 4: 0}
-  for (let mask = 1; mask < 16; mask++) {
-    const names = themes.filter((_,i) => mask & (1<<i))
-    const allowed = new Set(names.flatMap(name => themeWords(cat,[name])))
-    const p = createPractice(cat,randomSeed(mask),Infinity)
-    p.setThemes(names)
-    startOnFirstBar(p)
-    const lastSeen = new Map()
-    let last = null, position = 0, doubles = 0
-    for (let i = 0; i < 1000; i++) {
-      const {mode, rhymeKey, words: group} = p.s
-      assert.equal(p.s.group, i)
-      assert.equal(p.s.line, 0)
-      assert.notEqual(group[0].single, last)
-      last = group[0].single
-      if (mode === 'double') {
-        assert.equal(group.length, 2)
-        doubles++
-      } else {
-        assert.equal(mode, 'single')
-        assert.ok([2,4].includes(group.length))
-        lengths[group.length]++
-      }
-      groups[mode]++
-      words[mode] += group.length
-      for (const [j,w] of group.entries()) {
-        assert.equal(word(p), w.text)
-        assert.equal(w[mode], rhymeKey)
-        assert.equal(w.single, last)
-        assert.equal(p.s.mode, mode)
-        if (j % 2) assert.ok(canPair(db, mode, group[j-1], w))
-        assert.ok(allowed.has(w))
-        assert.ok(position - (lastSeen.get(w.id) ?? -Infinity) >= 120)
-        lastSeen.set(w.id, position)
-        position++
-        p.advance(p.s.next + 3 * 60 / p.s.bpm)
-        assert.equal(p.s.total, position * 4)
-      }
-    }
-    assert.ok(doubles > 400 && doubles < 600, names.join(',') + ' 雙押組數 ' + doubles)
-  }
-  assert.ok(Math.abs(groups.double / 15000 - DOUBLE_PROBABILITY) < .02)
-  for (const count of Object.values(lengths)) assert.ok(Math.abs(count / groups.single - .5) < .03)
-  console.log('混合出題統計', {groups, words, lengths})
-})
-
 test('選曲自動設定原始 BPM，預備拍、播放及暫停鎖定，結束後解鎖', () => {
   const p = newSession(), {s} = p
   const i = trackList.findIndex(t => t.id === 'lofi72')
@@ -589,10 +103,8 @@ test('選曲自動設定原始 BPM，預備拍、播放及暫停鎖定，結束�
   p.advance(4*60/70)
   assert.equal(s.audioTrack,i)
   p.set('bpm',110)
-  const [change] = p.transitions()
-  assert.equal(change.track,i)
-  assert.equal(change.bpm,110)
-  assert.throws(() => p.set('track',0))
+  assert.equal(s.bpm,70)
+  assert.deepEqual(p.transitions(),[])
   p.pause(s.start)
   assert.throws(() => p.set('track',0))
   p.reset()
@@ -796,10 +308,244 @@ test('Nicole Kidman: 8/16/32 小節與無限模式長時間節拍', () => {
 test('Nicole Kidman: 唯讀速度與間奏畫面已接入 UI', () => {
   const ui=read('src/ui.js'), css=read('src/practice.css')
   assert.match(ui,/s\.countIn > 4 \? '《間奏請稍候》' : s\.countIn/)
-  assert.match(ui,/\$\('minus'\)\.hidden = \$\('plus'\)\.hidden = s\.tempoLocked/)
-  assert.match(ui,/function bpm\(value\) \{\s*if \(s\.tempoLocked\) return/)
+  assert.match(ui,/function bpm\(value\) \{\s*if \(starting \|\| s\.tempoLocked\) return/)
   assert.match(css,/\.speed\[data-locked="true"\]/)
   assert.match(css,/\.board\[data-interlude="true"\] #word/)
+})
+
+test('查詞單一韻組不顯示分類，多音候選可切換並保留換批', () => {
+  const ui = read('src/ui.js')
+  const source = ui.slice(ui.indexOf("let query='',cursor=0,variant=0"), ui.indexOf("$('queryForm').onsubmit"))
+  const make = (tag, textContent) => ({
+    tag, textContent, children: [],
+    append(node) { this.children.push(node) },
+    replaceChildren() { this.children = [] },
+    setAttribute(name, value) { this[name] = value }
+  })
+  const elements = {}
+  const $ = id => elements[id] ??= make('div')
+  const search = (text, variant) => ({
+    message: text,
+    alternatives: text === '單音' ? ['甲'] : ['甲', '乙'],
+    partners: Array.from({length: 13}, (_, i) => ({text: variant + ':' + i}))
+  })
+  new Script(source + "lookupTerm('單音')").runInNewContext({$, make, search})
+  assert.equal($('variants').children.length, 0)
+  assert.equal($('hits').children.length, 12)
+  $('more').onclick()
+  assert.equal($('hits').children[0].textContent, '0:12')
+  new Script(source + "lookupTerm('多音')").runInNewContext({$, make, search})
+  $('variants').children[1].onclick()
+  assert.equal($('hits').children[0].textContent, '1:0')
+  assert.equal($('variants').children[1]['aria-pressed'], 'true')
+})
+
+test('控制列依練習狀態切換，載入與暫停鎖定速度，固定速度隱藏調整鍵', () => {
+  const ui = read('src/ui.js')
+  const script = new Script(ui.slice(ui.indexOf('function drawControls()'), ui.indexOf('function draw()')) + 'drawControls()')
+  const speed = {dataset:{}}
+  const el = {bpm:{closest: () => speed, setAttribute(k,v) { this[k] = v }}}
+  const $ = id => el[id] ??= {dataset:{}}
+  const s = {themes:[1,3], bars:16, target:{track:0, bpm:90}, track:0}
+  const ctx = {s, $, tracks:trackList, pressed() {}, starting:false}
+  for (const [status, label, ready] of [
+    ['idle','開始即興',true], ['running','暫停',false],
+    ['paused','繼續即興',false], ['finished','重新開始',true]
+  ]) {
+    Object.assign(s, {status, ready, tempoLocked:!ready})
+    for (const starting of [true,false]) {
+      ctx.starting = starting
+      script.runInNewContext(ctx)
+      const locked = starting || !ready
+      for (const name of ['theme','lengthSelect','choose','minus','plus']) assert.equal(el[name].disabled, locked)
+      assert.equal(speed.dataset.locked, String(locked))
+      assert.equal(el.themeTitle.textContent, locked ? '練習中鎖定' : '已選 2 個主題')
+      assert.equal(el.play.textContent, starting ? '載入伴奏中…' : label)
+      assert.equal(el.play.dataset.status, status)
+      assert.equal(el.play.disabled, starting)
+      assert.equal(el.endPractice.hidden, status !== 'paused')
+      assert.equal(el.endPractice.disabled, starting)
+      assert.equal(el.practiceLength.hidden, status === 'paused')
+      assert.equal(el.plus.hidden, false)
+      assert.equal(el.minus.hidden, false)
+    }
+  }
+  s.track = s.target.track = trackList.findIndex(t => t.id === 'nicole-kidman')
+  s.target.bpm = 70.5
+  s.tempoLocked = true
+  script.runInNewContext(ctx)
+  assert.ok(el.minus.hidden && el.plus.hidden)
+  assert.equal(el.bpm['aria-label'], '固定速度 70.5 BPM')
+})
+
+test('韻組短線跟隨組長和位置，預備拍與無解不顯示，暫停保留目前進度', () => {
+  const ui = read('src/ui.js')
+  const script = new Script(ui.slice(ui.indexOf('function drawGroupProgress()'), ui.indexOf('function drawBoard(')) + 'drawGroupProgress()')
+  const progress = {children:[], replaceChildren(...items) { this.children = items },
+    setAttribute(key, value) { this[key] = value }}
+  const s = {groupSize:2, groupPosition:1, status:'idle'}
+  const ctx = {s, $: () => progress, make: () => ({classList:{toggle(key, on) { this[key] = on }}})}
+  const check = (state, visible = true) => {
+    Object.assign(s, state)
+    script.runInNewContext(ctx)
+    assert.equal(progress.hidden, !visible)
+    if (!visible) return
+    assert.equal(progress.children.length, s.groupSize)
+    assert.deepEqual(progress.children.map(i => i.classList.current),
+      Array.from({length:s.groupSize}, (_, i) => i + 1 === s.groupPosition))
+    assert.equal(progress['aria-label'], '本組第 ' + s.groupPosition + ' 詞，共 ' + s.groupSize + ' 詞')
+  }
+  check({})
+  check({status:'running', countIn:16}, false)
+  check({countIn:4}, false)
+  check({countIn:0, groupPosition:2})
+  check({groupSize:4, groupPosition:1})
+  check({groupPosition:3})
+  check({status:'paused'})
+  check({status:'running', groupPosition:4})
+  check({status:'finished'})
+  check({status:'idle', groupSize:2, groupPosition:1})
+  check({problem:'無解', groupSize:0}, false)
+})
+
+test('綠板當前列使用韻組淺底與同韻組深色編號，第四拍使用整詞高亮', () => {
+  const css = read('src/practice.css')
+  assert.match(css, /\.line\.on\s*\{[^}]*background: var\(--accent\);[^}]*color: var\(--hit\)/)
+  assert.match(css, /\.line \.hit\s*\{[^}]*background: var\(--hit\);[^}]*color: var\(--chalk\)/)
+})
+
+test('主提示詞依實測寬度換音波，極長詞縮字，寬度或字型改變後恢復', () => {
+  const ui = read('src/ui.js')
+  const css = read('src/practice.css')
+  assert.match(css, /\.spotlight\s*\{[^}]*gap: 8px;[^}]*304px/)
+  assert.match(css, /max-width: calc\(100% - 76px\)/)
+  assert.match(css, /flex-shrink: 1; min-width: 30px/)
+  let width = 165, space = 304, height, resize, loaded
+  const prompt = {id:'word', dataset:{}, classList:{remove(){}}, replaceChildren(label){this.firstChild=label},
+    getBoundingClientRect:()=>({width:Math.min(width,space-76)}),
+    previousElementSibling:{getBoundingClientRect:()=>({width:Math.max(30,Math.min(61,(space-width-16)/2))})},
+    parentElement:{style:{setProperty(_,v){height=parseFloat(v)}}}}
+  const board = {querySelector(){},querySelectorAll:()=>[]}
+  const script = new Script(ui.slice(ui.indexOf('function fitPrompt('),ui.indexOf('function drawGroupProgress(')) + 'showWord(prompt, word)')
+  function show(text, measured) {
+    width=measured
+    script.runInNewContext({prompt,word:{text,id:text},$:id=>id==='word'?prompt:board,
+      make:()=>({style:{},getBoundingClientRect:()=>({width})}),getComputedStyle:()=>({fontSize:'82.5px'}),
+      ResizeObserver:class {constructor(fn){resize=fn} observe(){}},
+      document:{fonts:{addEventListener(event,fn){assert.equal(event,'loadingdone');loaded=fn}}}})
+  }
+  show('夜唱',165)
+  assert.equal(height,66)
+  show('WWW',200)
+  assert.ok(height>28 && height<66)
+  assert.equal(prompt.firstChild.style.fontSize,'')
+  show('即興饒舌練習',495)
+  assert.equal(height,28)
+  assert.equal(parseFloat(prompt.firstChild.style.fontSize),38)
+  space=276; resize()
+  assert.ok(parseFloat(prompt.firstChild.style.fontSize)<38)
+  show('Internationalization',768)
+  assert.ok(parseFloat(prompt.firstChild.style.fontSize)<25)
+  width=100; loaded()
+  assert.equal(height,66)
+  assert.equal(prompt.firstChild.style.fontSize,'')
+})
+
+test('正常完成僅讀屏播報總數，無解與全螢幕錯誤仍可見', () => {
+  const ui = read('src/ui.js')
+  const script = new Script(ui.slice(ui.indexOf('function message()'), ui.indexOf('function setupFullscreen()')) + 'message()')
+  const el = {notice:{}, completion:{}}
+  const s = {status:'finished', bars:16, total:64}
+  const ctx = {s, $:id => el[id], fullscreenFeedback:''}
+  script.runInNewContext(ctx)
+  assert.equal(el.notice.textContent, '')
+  assert.equal(el.completion.textContent, '已完成 16 小節，共 64 拍。')
+  assert.match(read('src/practice.html'), /id="completion" role="status"/)
+  assert.match(read('src/practice.css'), /#completion\s*\{[^}]*position: absolute;[^}]*clip-path: inset\(50%\)/)
+  s.problem = '無解'
+  ctx.fullscreenFeedback = '無法切換全螢幕'
+  script.runInNewContext(ctx)
+  assert.equal(el.notice.textContent, '無解 無法切換全螢幕')
+  assert.equal(el.completion.textContent, '')
+})
+
+test('英文依可用寬度縮字，極寬預覽可折行，放大後恢復預設字級', () => {
+  const ui = read('src/ui.js')
+  const script = new Script(ui.slice(ui.indexOf('function fitEnglish('), ui.indexOf('function fitVisibleWords(')) + 'fitEnglish(node)')
+  const label = {style:{}, offsetWidth:210, classList:new Set()}
+  label.classList.remove = label.classList.delete
+  const node = {clientWidth:98, firstChild:label}
+  const fit = () => script.runInNewContext({node, getComputedStyle:() => ({fontSize:'19px'})})
+  fit()
+  assert.ok(label.classList.has('wrap'))
+  assert.equal(label.style.fontSize, '12px')
+  node.clientWidth = 178
+  fit()
+  assert.ok(!label.classList.has('wrap'))
+  assert.ok(parseFloat(label.style.fontSize) < 19)
+  node.clientWidth = 245
+  fit()
+  assert.equal(label.style.fontSize, '')
+})
+
+test('Lucide 對照表涵蓋練習頁，圖示引用均能解析', () => {
+  const table = read('docs/ICON_MAPPING.md').split('\n').filter(line => line.startsWith('|'))
+  const names = new Set(table.flatMap(line => Array.from(line.split('|')[2].matchAll(/`([\w-]+)`/g), m => m[1])))
+  const html = read('src/practice.html')
+  const symbols = new Set()
+  for (const [,name,body] of html.matchAll(/<symbol id="i-([\w-]+)" viewBox="0 0 24 24"[^>]*>([\s\S]*?)<\/symbol>/g)) {
+    assert.ok(!symbols.has(name), name)
+    assert.match(body, /<(path|circle|rect|line) /)
+    symbols.add(name)
+  }
+  const used = new Set(['minimize', 'check', 'mic-vocal', 'disc', 'zap', 'headphones', 'barrel', 'sparkles', 'timer'])
+  for (const [,href] of html.matchAll(/<use href="([^"]+)"/g)) {
+    assert.ok(href.startsWith('#i-') && symbols.has(href.slice(3)), href)
+    used.add(href.slice(3))
+  }
+  assert.deepEqual(symbols, used)
+  for (const [id,name] of Object.entries({lookup:'book-open', help:'circle-question-mark', fullscreen:'maximize',
+    info:'info', minus:'minus', plus:'plus', volumeButton:'volume-x'})) {
+    assert.match(html, new RegExp('id="'+id+'"[^\\n]*href="#i-'+name+'"'))
+  }
+  const icons = new Set(symbols)
+  for (const [,path] of read('src/practice.css').matchAll(/url\("(controls\/[\w-]+\.svg)"\)/g)) {
+    if (path.startsWith('controls/pulse')) continue
+    const asset = read('src/'+path)
+    assert.match(asset, /viewBox="0 0 24 24"[^>]*stroke-width="2"[^>]*><(path|circle|rect) /)
+    const name = asset.match(/class="lucide-([\w-]+)"/)[1]
+    if (/\/(down|down-locked|length)\.svg$/.test(path)) assert.equal(name, 'chevron-down')
+    icons.add(name)
+  }
+  assert.deepEqual(icons, names)
+})
+
+test('音量歸零和恢復同步切換靜音圖示及數值', () => {
+  const ui = read('src/ui.js')
+  const script = new Script(ui.slice(ui.indexOf('function volume('), ui.indexOf('function showVolume(')) + 'volume(v)')
+  const el = {volumeButton:{dataset:{}}, level:{style:{setProperty() {}}}, levelOut:{}}
+  for (const v of [.65, 0, .5]) {
+    script.runInNewContext({v, $:id => el[id], player:{level() {}}})
+    assert.equal(el.volumeButton.dataset.muted, String(v === 0))
+    assert.equal(el.levelOut.textContent, v * 100 + '%')
+  }
+})
+
+test('控制列與拍點圖示由建置複製，沒有引用臨時設計網址', () => {
+  const css = read('src/practice.css')
+  assert.doesNotMatch(css, /figma\.com\/api/)
+  const icons = [...css.matchAll(/url\("(controls\/[\w-]+\.svg)"\)/g)]
+  assert.equal(new Set(icons.map(match => match[1])).size, 11)
+  assert.match(css, /#choose:disabled [^}]*record-locked\.svg[^}]*down-locked\.svg/)
+  assert.match(css, /#themeList input:checked [^}]*check\.svg/)
+  assert.match(css, /#volumeButton:not\(\[data-muted="true"\]\) [^}]*volume\.svg/)
+  assert.match(css, /#play\[data-status\]:enabled::before [^}]*play\.svg/)
+  assert.match(css, /#play\[data-status="running"\]:enabled::before [^}]*pause\.svg/)
+  for (const [,path] of icons) {
+    const svg = read('dist/'+path)
+    assert.match(svg, /<svg /)
+    assert.equal(svg, read('src/'+path))
+  }
 })
 
 test('伴奏按需下載、快取及失敗重試',async()=>{
@@ -823,20 +569,6 @@ test('伴奏按需下載、快取及失敗重試',async()=>{
     assert.throws(()=>player.load(1))
   }finally{globalThis.fetch=original}
 })
-test('查詞支援單字、非詞庫短語與多音字。錯誤查詢不傳回上一筆搭檔',()=>{
-  const lookup=createLookup(cat,JSON.parse(read('data/reading-keys.json')),config)
-  const original=lookup('不 用 彩 排','double')
-  assert.ok(original.partners.some(w=>w.text==='開麥'))
-  assert.equal(lookup('愛','double').mode,'single')
-  assert.ok(lookup('行','single').alternatives.length>=2)
-  assert.notEqual(lookup('行','single',1).w.single,lookup('行','single').w.single)
-  assert.ok(!cat.byText.has('政大'))
-  assert.equal(lookup('政大','double').partners.length,0)
-  assert.ok(lookup('政大','single').partners.length>0)
-  assert.equal(lookup('在政大！','double').w.double,'ㄥ+ㄚ')
-  for(const query of ['', 'abc',' '])assert.ok(lookup(query,'single').error)
-})
-
 test('手機主畫面固定 100vh、自然捲動、四列下方留白與安全區，建置產物同步', () => {
   const css = read('src/practice.css')
   const page = read('dist/index.html')
@@ -852,6 +584,94 @@ test('手機主畫面固定 100vh、自然捲動、四列下方留白與安全�
   assert.match(mobile, /env\(safe-area-max-inset-top, env\(safe-area-inset-top, 0px\)\)/)
 })
 
+test('教學分頁切換、重開回到第一頁，作者與授權頁依序返回入口和焦點', () => {
+  const ui = read('src/ui.js')
+  const html = read('src/practice.html')
+  const code = ui.slice(ui.indexOf('const sheetHistory'), ui.indexOf("for (const row of $('credits')"))
+  let active, focused, paused = 0
+  const el = {choose:{}, help:{}, info:{}}
+  const dialogs = [...html.matchAll(/<dialog id="(\w+)"[^>]*>([\s\S]*?)<\/dialog>/g)].map(([,id,body]) => {
+    const exit = {}
+    return el[id] = {
+      exit, body, scrollTop:0, querySelectorAll:() => [exit],
+      showModal() { assert.equal(active, undefined); active = id; this.scrollTop = 0 },
+      close() { assert.equal(active, id); active = undefined },
+      getBoundingClientRect:() => ({left:0, top:50})
+    }
+  })
+  const buttons = dialogs.flatMap(d => [...d.body.matchAll(/data-sheet="(\w+)"/g)].map(([,sheet]) =>
+    d.link = {dataset:{sheet}, closest:() => d, focus() {focused = this}}))
+  const pages = [...el.guide.body.matchAll(/aria-controls="(guide\w+)"/g)].map(([,id]) => {
+    el[id] = {}
+    return {getAttribute:() => id, setAttribute(key,value) { this[key] = value }}
+  })
+  el.guidePages = {querySelectorAll:() => pages}
+  new Script(code).runInNewContext({
+    $:id => el[id], pause() {paused++},
+    document:{querySelectorAll:selector => selector === 'dialog' ? dialogs : buttons}
+  })
+  el.help.onclick()
+  assert.equal(active,'guide')
+  assert.equal(pages.length,2)
+  pages[1].onclick()
+  assert.deepEqual([el.guideRhythm.hidden, el.guideControls.hidden, pages[1]['aria-pressed']],[true,false,'true'])
+  el.guide.exit.onclick()
+  el.help.onclick()
+  assert.deepEqual([el.guideRhythm.hidden, el.guideControls.hidden, pages[1]['aria-pressed']],[false,true,'false'])
+  el.guide.exit.onclick()
+  for (const [trigger, entry] of [['info','about'], ['choose','songs']]) {
+    el[trigger].onclick()
+    el[entry].scrollTop = 80
+    el[entry].link.onclick()
+    assert.equal(active,'license')
+    el.license.link.onclick()
+    assert.equal(active,'about')
+    el.about.oncancel({preventDefault(){}})
+    assert.equal(active,'license')
+    assert.equal(focused,el.license.link)
+    el.license.onclick({target:el.license,clientY:20})
+    assert.equal(active,entry)
+    assert.equal(focused,el[entry].link)
+    assert.equal(el[entry].scrollTop,80)
+    el[entry].exit.onclick()
+    assert.equal(active,undefined)
+  }
+  assert.equal(paused,3)
+})
+
+test('練習頁依定稿保留教學插圖和作者頭像，不顯示詞庫出處', () => {
+  const page = read('dist/index.html').split('<script>')[0]
+  assert.doesNotMatch(page, /詞庫來源|TBCL|CC BY|coct\.naer\.edu\.tw/)
+  for (const file of ['author.png','tutorial-spotlight.png']) {
+    assert.ok(page.includes('src="' + file + '"'))
+    assert.deepEqual(readFileSync(new URL('../dist/'+file, import.meta.url)),
+      readFileSync(new URL('../src/'+file, import.meta.url)))
+  }
+})
+
+test('授權頁涵蓋所有外部伴奏，兩首 Lo-fi 共用素材包，Nicole 使用單支影片', () => {
+  const html = read('src/practice.html')
+  const ui = read('src/ui.js')
+  const links = []
+  const credits = [...html.matchAll(/data-credit="([^"]+)"><div><b>([^<]+)<\/b>/g)].map(([,credit,title]) =>
+    ({dataset:{credit}, querySelector:() => ({textContent:title}), append:link => links.push(link)}))
+  const sourceLink = {content:{firstElementChild:{cloneNode:() => ({
+    querySelector() {return this}, setAttribute(key,value) {this[key] = value}
+  })}}}
+  const el = {sourceLink, credits:{querySelectorAll:() => credits}}
+  new Script(ui.slice(ui.indexOf("for (const row of $('credits')"),ui.indexOf('const genreIcons=')))
+    .runInNewContext({$:id => el[id], tracks:trackList})
+  const urls = trackList.flatMap(t => [t.url,t.videoUrl]).filter(Boolean)
+  assert.deepEqual(links.map(link => link.href), [...new Set(urls)])
+  assert.equal(links.filter(link => link.textContent === '試聽素材').length,4)
+  assert.equal(links.find(link => link.textContent === '素材包')['aria-label'], 'Lo-fi 1 / 2 素材包')
+  assert.equal(links.find(link => link.textContent === '觀看影片').href, 'https://www.youtube.com/watch?v=JXCTl_GSGsw')
+  assert.match(html, /第三方音樂作品 · 授權待確認/)
+  assert.match(html, /href="mailto:neilhsu@gmail\.com"/)
+  assert.match(html, /href="https:\/\/neil-portforlio\.vercel\.app\/" target="_blank" rel="noopener noreferrer"/)
+  assert.match(html, /id="sourceLink"><a target="_blank" rel="noopener noreferrer"/)
+})
+
 test('全螢幕僅在支援時顯示，切換、系統退出與拒絕請求皆維持正確狀態', async () => {
   const ui = read('src/ui.js')
   const start = ui.indexOf('function setupFullscreen() {')
@@ -860,7 +680,7 @@ test('全螢幕僅在支援時顯示，切換、系統退出與拒絕請求皆�
   const code = new Script(ui.slice(start, end))
   const page = read('dist/index.html')
   assert.match(page, /id="fullscreen"[^>]*aria-pressed="false"[^>]*hidden/)
-  assert.match(ui, /e.target.matches\('input,select,#endPractice,#fullscreen,#volumeButton'\)/)
+  assert.match(ui, /e.target.matches\('input,select,#endPractice,#fullscreen,#volumeButton,nav button'\)/)
   for (const supported of [false, true]) {
     const button = {hidden: true, setAttribute(key, value) { this[key] = value }}
     let change, requests = 0, exits = 0, rejected = false
@@ -881,13 +701,13 @@ test('全螢幕僅在支援時顯示，切換、系統退出與拒絕請求皆�
     assert.equal(button['aria-pressed'], 'false')
     await button.onclick()
     assert.equal(button['aria-pressed'], 'true')
-    assert.equal(button.icon, 'exit-fullscreen')
+    assert.equal(button.icon, 'minimize')
     await button.onclick()
     assert.equal(exits, 1)
     assert.equal(button['aria-pressed'], 'false')
     await button.onclick()
     doc.fullscreenElement = null; change()
-    assert.equal(button.icon, 'fullscreen')
+    assert.equal(button.icon, 'maximize')
     rejected = true
     await button.onclick()
     assert.match(ctx.fullscreenFeedback, /無法切換全螢幕/)
@@ -899,19 +719,112 @@ test('全螢幕僅在支援時顯示，切換、系統退出與拒絕請求皆�
   }
 })
 
-test('四種詞庫主題預設全選，初始抽詞與介面一致，重練保留手動選擇', () => {
-  const themes = ['default','meme','diva','kids']
-  const p = newSession()
-  assert.deepEqual(p.s.themes, themes)
-  const allowed = new Set(themeWords(cat, themes))
-  assert.ok(p.s.rows.every(row => allowed.has(row.word)))
+test('Beat 選單為八首曲目解析有效圖示，Nicole Kidman 優先使用曲目 ID', () => {
+  const ui = read('src/ui.js')
+  const symbols = new Set(Array.from(read('src/practice.html').matchAll(/<symbol id="(i-[^"]+)"/g), match => match[1]))
+  const iconFunction = ui.slice(ui.indexOf('function icon('), ui.indexOf('\n', ui.indexOf('function icon(')))
+  const start = ui.indexOf('const genreIcons=')
+  const end = ui.indexOf("let query=", start)
+  assert.ok(start >= 0 && end > start)
+  const rows = []
+  const svg = {
+    cloneNode() { return {...this} },
+    querySelector() { return {setAttribute: (_, href) => { this.href = href }} },
+    classList: {add() {}}
+  }
+  const elements = {volumeButton: {querySelector: () => svg}, tracks: {append: row => rows.push(row)}}
+  const make = () => ({dataset: {}, children: [], append(...nodes) { this.children.push(...nodes) }})
+  new Script(iconFunction + '\n' + ui.slice(start, end)).runInNewContext({
+    $: id => elements[id], tracks: trackList, make
+  })
+  const icons = rows.map(row => row.children[0].children[0].href)
+  assert.deepEqual(icons, [
+    '#i-mic-vocal', '#i-disc', '#i-zap', '#i-headphones', '#i-headphones',
+    '#i-barrel', '#i-sparkles', '#i-timer'
+  ])
+  for (const row of rows) assert.equal(row.children[3].href, '#i-check')
+  for (const href of icons) assert.ok(symbols.has(href.slice(1)), href)
+})
+
+test('正式頁僅使用遠端主題和單押查詞，沒有內嵌舊詞庫', () => {
   const page = read('dist/index.html')
-  assert.match(page, /<span id="themeTitle">已選 4 個主題<\/span>/)
-  for (const name of themes) assert.ok(page.includes('type="checkbox" value="'+name+'" checked'))
-  p.setThemes(['kids'])
-  p.reset()
-  assert.deepEqual(p.s.themes, ['kids'])
-  const kids = new Set(themeWords(cat, ['kids']))
-  assert.ok(p.s.rows.every(row => kids.has(row.word)))
-  assert.throws(() => p.setThemes([]), /至少/)
+  const [markup, script] = page.split('<script>')
+  assert.match(markup, /<div id="themeList"><\/div>/)
+  assert.doesNotMatch(markup, /雙押|searchModes|type="checkbox"/)
+  assert.doesNotMatch(script, /const data=|catalog\(data\)/)
+  assert.match(script, /availableCategories\(lexicon\).map/)
+  assert.match(script, /const session = createRemotePractice\(lexicon,/)
+  assert.match(script, /const search = createRemoteLookup\(lexicon,/)
+  new Script(script.split('</script>')[0])
+})
+
+test('完整載入前鎖定練習，失敗僅允許重試，成功後才初始化一次', async () => {
+  const el = {play:{}, notice:{}, themeTitle:{}}
+  const control = {}, mounted = [], lexicon = {}
+  let resolve, reject
+  const first = new Script(read('src/boot.js')).runInNewContext({
+    document: {getElementById: id => el[id], querySelectorAll: () => [control]},
+    supabaseConfig: {}, mountPractice: value => mounted.push(value),
+    loadLexicon: () => new Promise((ok, fail) => { resolve = ok; reject = fail })
+  })
+  assert.ok(el.play.disabled && control.disabled)
+  reject(Error('HTTP 403'))
+  await first
+  assert.equal(mounted.length, 0)
+  assert.ok(!el.play.disabled && control.disabled)
+  assert.equal(el.play.textContent, '重試載入')
+  const retry = el.play.onclick()
+  assert.ok(el.play.disabled && control.disabled)
+  resolve(lexicon)
+  await retry
+  assert.equal(control.disabled, false)
+  assert.deepEqual(mounted, [lexicon])
+})
+
+test('綠板僅正式拍啟用當前列及單一拍點，換組、收尾與重練不殘留', () => {
+  const ui = read('src/ui.js')
+  const script = new Script(ui.slice(ui.indexOf('function drawBoard('), ui.indexOf('function drawControls(')) +
+    "drawBoard(s.status === 'idle', s.status === 'finished')")
+  const node = () => ({dataset:{}, style:{setProperty() {}},
+    classList:{remove() {}, toggle(key, on) { this[key] = on }}, setAttribute(key, value) { this[key] = value }})
+  function createRow() {
+    const children = Array.from({length:5}, node)
+    return {...node(), children, firstChild:children[0], lastChild:children[4]}
+  }
+  const el = {board:node(), rhyme:node(), word:node()}
+  const preview = start => [0,0,1,1].map((colorSlot,i) => ({colorSlot, number:start + i + 1}))
+  const s = {words:[], startIndex:0, currentBar:1, currentBeat:1, colorSlot:0, total:0, countIn:0, rows:preview(0)}
+  const ctx = {s, $:id => el[id], rows:s.rows.map(createRow), firstBar:1, lastBeat:-1, createRow,
+    queue:{getAnimations:() => [], replaceChildren() {}}, drawGroupProgress() {}, showWord() {},
+    groupName:slot => slot ? 'B' : 'A'}
+  function check(state, activeBar = 0, hit = 0) {
+    Object.assign(s, state)
+    script.runInNewContext(ctx)
+    ctx.lastBeat = s.total - s.countIn
+    ctx.rows.forEach((row,i) => {
+      const active = s.rows[i].number === activeBar
+      assert.equal(row.classList.on, active)
+      assert.equal(row['aria-current'], active ? 'step' : 'false')
+      assert.equal(row.dataset.group, i < 2 ? 'A' : 'B')
+      for (let beat = 1; beat <= 4; beat++) assert.equal(row.children[beat].classList.hit, active && beat === hit)
+    })
+  }
+  check({status:'idle'})
+  check({status:'running', countIn:16})
+  for (const countIn of [4,3,2,1]) {
+    check({countIn})
+    assert.equal(el.board.dataset.group, countIn % 2 ? 'B' : 'A')
+  }
+  for (let beat = 1; beat <= 4; beat++) check({countIn:0, currentBeat:beat, total:beat-1}, 1, beat)
+  check({startIndex:4, rows:preview(4), currentBar:6, currentBeat:4, total:23}, 6, 4)
+  check({currentBar:7, colorSlot:1, currentBeat:1, total:24}, 7, 1)
+  assert.equal(el.board.dataset.group, 'B')
+  check({currentBeat:3, total:26}, 7, 3)
+  check({status:'paused'}, 7, 3)
+  check({status:'running'}, 7, 3)
+  check({currentBar:8, currentBeat:4, total:31}, 8, 4)
+  check({status:'finished', total:32, currentBeat:1})
+  check({status:'idle', startIndex:0, rows:preview(0), currentBar:1, colorSlot:0, total:0})
+  check({status:'running', countIn:4})
+  check({countIn:0}, 1, 1)
 })
